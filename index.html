@@ -183,6 +183,21 @@ small,.hint{color:#b9c6d8}
   <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. Fretboard, chord tones, lead demonstrations, and box positions follow the selected key. Audio starts after you press Play. Change tempo, tone, or progression while playing.</small></p>
 </section>
 
+<section class="panel" id="cagedPanel">
+  <h2>🧭 CAGED Lead Guitar Lab</h2>
+  <p class="muted">See how movable chord shapes, chord tones, and lead scales connect. Follow the backing loop or freeze any chord above.</p>
+  <div class="controls">
+    <label>Shape <select id="cagedShape"><option value="E">E shape</option><option value="A">A shape</option><option value="C">C shape</option><option value="G">G shape</option><option value="D">D shape</option></select></label>
+    <label>Notes <select id="cagedScale"><option value="chord">Chord tones</option><option value="majorPent">Major pentatonic</option><option value="minorPent">Minor pentatonic</option><option value="major">Major scale</option><option value="minor">Natural minor</option><option value="blues">Minor blues</option></select></label>
+    <label><input type="checkbox" id="cagedFollow" checked> Follow current chord</label>
+    <label>Chord <select id="cagedChord"></select></label>
+    <label><input type="checkbox" id="cagedOnly" checked> Focus on shape area</label>
+  </div>
+  <p id="cagedInfo" class="noteLine" aria-live="polite"></p>
+  <div class="scroll"><svg id="cagedNeck" role="img" aria-label="CAGED chord and scale fretboard"></svg></div>
+  <div class="legend"><span><i class="dot" style="background:#15a56e"></i>Root</span><span><i class="dot" style="background:#fbbf24"></i>Third</span><span><i class="dot" style="background:#e879f9"></i>Fifth</span><span><i class="dot" style="background:#347cdb"></i>Other scale notes</span><span><i class="dot" style="background:#fff;border:2px solid #101827"></i>Chord shape</span></div>
+  <p class="hint" id="cagedCoach">Start with the E shape. Play the highlighted chord notes, then connect them using the scale notes.</p>
+</section>
 <section class="panel">
   <div class="controls">
     <label>Fret range <select id="range"><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
@@ -1260,7 +1275,75 @@ $('handTempo').oninput = () => {
   if (labRunning) { labStop(); $('labPlay').click(); }
 };
 
+
+/* CAGED learning mode: independent of the existing pentatonic trainer. */
+const cagedTemplates = {
+  E:{root:4, frets:[0,2,2,1,0,0]}, A:{root:9,frets:[null,0,2,2,2,0]},
+  C:{root:0,frets:[null,3,2,0,1,0]}, G:{root:7,frets:[3,2,0,0,0,3]},
+  D:{root:2,frets:[null,null,0,2,3,2]}
+};
+const cagedIntervals = {chord:[],majorPent:[0,2,4,7,9],minorPent:[0,3,5,7,10],major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],blues:[0,3,5,6,7,10]};
+function cagedVoicing(chord,shape) {
+  const p=chordParts(chord), t=cagedTemplates[shape];
+  const shift=mod(p.pc-t.root);
+  const frets=t.frets.map((f,s)=>{
+    if(f===null)return null;
+    const target=mod(tuning[5-s]+f+shift);
+    const third=mod(p.pc+4);
+    // Lower the major third by a semitone for minor chords.
+    const adjusted=p.minor && target===third ? f+shift-1 : f+shift;
+    return adjusted;
+  });
+  return {frets,shift,p};
+}
+function cagedRender(){
+  const svg=$('cagedNeck'); if(!svg)return;
+  const follow=$('cagedFollow').checked;
+  $('cagedChord').disabled=follow;
+  const chord=follow?active():$('cagedChord').value;
+  if(!chord)return;
+  const shape=$('cagedShape').value, scale=$('cagedScale').value, only=$('cagedOnly').checked;
+  const v=cagedVoicing(chord,shape), base=Math.min(...v.frets.filter(x=>x!==null));
+  const max=24, w=56+max*38, h=226, ns='http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.minWidth='850px';svg.replaceChildren();
+  const add=(tag,attrs,label)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,val])=>e.setAttribute(k,val));if(label!==undefined)e.textContent=label;svg.append(e);return e;};
+  add('rect',{x:54,y:28,width:max*38,height:174,rx:5,fill:'#b58a56'});
+  for(let f=0;f<=max;f++){if(f)add('rect',{x:54+(f-1)*38,y:28,width:2,height:174,fill:'#d8e0e7'});add('text',{x:f?54+(f-.5)*38:30,y:18,fill:'white','font-size':11,'text-anchor':'middle'},f);}
+  const chordTones=[v.p.pc,mod(v.p.pc+(v.p.minor?3:4)),mod(v.p.pc+7)];
+  const allowed=scale==='chord'?chordTones:cagedIntervals[scale].map(i=>mod(v.p.pc+i));
+  const lo=Math.max(0,base-1),hi=Math.min(max,base+5);
+  for(let s=0;s<6;s++){
+    const y=41+s*29;add('line',{x1:54,y1:y,x2:54+max*38,y2:y,stroke:'#edf1f5','stroke-width':1+s*.25});
+    add('text',{x:10,y:y+4,fill:'white','font-size':12},['e','B','G','D','A','E'][s]);
+    for(let f=0;f<=max;f++){
+      if(only&&(f<lo||f>hi))continue;
+      const n=mod(tuning[s]+f),isShape=v.frets[5-s]===f;
+      if(!allowed.includes(n)&&!isShape)continue;
+      const role=chordTones.indexOf(n);
+      const fill=role===0?'#15a56e':role===1?'#fbbf24':role===2?'#e879f9':'#347cdb';
+      const x=f?54+(f-.5)*38:30;
+      add('circle',{cx:x,cy:y,r:isShape?13:10,fill,stroke:isShape?'#ffffff':'#26384d','stroke-width':isShape?3:1});
+      add('text',{x,y:y+4,'font-size':10,'font-weight':'bold','text-anchor':'middle',fill:role===1?'#172033':'white'},chrom[n]);
+    }
+  }
+  const notes=allowed.map(n=>chrom[n]).join(' · ');
+  setText('cagedInfo',`${chord} · ${shape} shape · ${scale==='chord'?'Chord tones':$('cagedScale').selectedOptions[0].textContent} · ${notes}`);
+  setText('cagedCoach',`White outlines show the movable ${shape}-shape chord voicing. Green = root, gold = third, pink = fifth. ${v.p.minor?'Minor third is lowered from the major shape. ':''}Try playing the chord tones first, then connect them with nearby scale notes. The chosen scale is rooted on ${chord}.`);
+}
+function cagedSyncChords(){
+  const el=$('cagedChord'),current=el.value;
+  const chords=[...new Set([...progression(),mediantChord()])];
+  el.replaceChildren(...chords.map(ch=>{const o=document.createElement('option');o.value=ch;o.textContent=ch;return o;}));
+  el.value=chords.includes(current)?current:chords[0];
+  cagedRender();
+}
+for(const id of ['cagedShape','cagedScale','cagedFollow','cagedChord','cagedOnly'])$(id).addEventListener('change',cagedRender);
+$('progression').addEventListener('change',cagedSyncChords);
+const originalCagedPaintTransport=paintTransport;
+paintTransport=function(){originalCagedPaintTransport();cagedRender();};
+
 refreshHarmony();
+cagedSyncChords();
 showBoxes();
 labChordButtons();
 applyFilter('pent');
