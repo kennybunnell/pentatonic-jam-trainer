@@ -70,6 +70,19 @@ small,.hint{color:#b9c6d8}
 .noteLine{font-size:18px;color:#fde68a;font-weight:700}
 @media(max-width:900px){.setup,.nowbar{grid-template-columns:1fr}.nowActions{justify-content:flex-start}}
 @media(max-width:600px){body{padding:12px}.chord{padding:10px;font-size:19px}.nowChord{font-size:32px}h1{font-size:1.45rem}}
+
+/* Guided learning academy */
+.academyTabs{display:flex;gap:8px;flex-wrap:wrap}.academyTabs button[aria-selected=true]{background:#116d54;border-color:#8df3bf}
+.academyGrid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:14px}
+.academyCard{background:#14243a;border:1px solid #466182;border-radius:12px;padding:14px}
+.academyHelp{display:inline-grid;place-items:center;border:1px solid #79a6d5;border-radius:50%;width:23px;height:23px;padding:0;color:#b7ddff;background:#253b58;font-size:13px;font-weight:700}
+.academyHelp:focus-visible{outline:2px solid #fff}
+.academyTip{background:#263c57;border-left:3px solid #8df3bf;padding:10px;border-radius:7px;margin:8px 0}
+.academySteps{display:grid;gap:9px}.academySteps label{display:flex;align-items:flex-start;gap:10px}
+.academySteps input{margin-top:5px}.academyMeter{height:9px;background:#314560;border-radius:10px;overflow:hidden}.academyMeter>span{display:block;background:#34d399;height:100%;transition:width .2s}
+.academyNote{cursor:pointer}.academyNote:focus{outline:none;stroke:#fff;stroke-width:4}
+.academyHidden{display:none!important}
+@media(max-width:750px){.academyGrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -183,6 +196,61 @@ small,.hint{color:#b9c6d8}
   <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. Fretboard, chord tones, lead demonstrations, and box positions follow the selected key. Audio starts after you press Play. Change tempo, tone, or progression while playing.</small></p>
 </section>
 
+
+<section class="panel" id="academyPanel">
+ <h2>🎓 Guitar Jammer Learning Academy</h2>
+ <p class="muted">Master one fretboard position before moving on. Your scale stays in the song's key while chord targets follow the loop.</p>
+ <div class="academyTabs" role="tablist" aria-label="Practice mode">
+   <button type="button" id="academyLearnTab" role="tab" aria-selected="true">🎓 Learn Mode</button>
+   <button type="button" id="academyJamTab" role="tab" aria-selected="false">🎸 Jam Mode</button>
+ </div>
+ <div id="academyLearn">
+  <div class="academyGrid" style="margin-top:14px">
+   <div class="academyCard">
+    <p class="groupLabel">Your learning path <button class="academyHelp" data-help="path" aria-label="Explain learning path" type="button">i</button></p>
+    <label>Lesson <select id="academyLesson">
+      <option value="0">1 · Memorize one position</option>
+      <option value="1">2 · Find roots and thirds</option>
+      <option value="2">3 · Play pentatonic phrases</option>
+      <option value="3">4 · Follow a complete loop</option>
+      <option value="4">5 · Hide notes and recall</option>
+      <option value="5">6 · Connect neighboring positions</option>
+    </select></label>
+    <p class="hint" id="academyObjective"></p>
+    <p class="groupLabel">Practice checklist</p>
+    <div id="academySteps" class="academySteps"></div>
+    <p class="hint" id="academyProgressText"></p><div class="academyMeter"><span id="academyMeterFill" style="width:0%"></span></div>
+    <div class="controls" style="margin-top:12px"><button type="button" id="academyDone">✓ Mark lesson practiced</button><button type="button" id="academyNext">Next lesson →</button></div>
+    <p class="hint">Progress is saved in this browser. Completion is self-assessed; the app does not listen to your guitar.</p>
+   </div>
+   <div class="academyCard">
+    <div class="controls">
+      <label>Position <button class="academyHelp" data-help="position" aria-label="Explain position lock" type="button">i</button>
+      <select id="academyPosition"><option value="2">Frets 2–5</option><option value="4">Frets 4–7</option><option value="5">Frets 5–8</option><option value="7">Frets 7–10</option><option value="9">Frets 9–12</option><option value="12">Frets 12–15</option></select></label>
+      <label>Scale <button class="academyHelp" data-help="scale" aria-label="Explain scale choice" type="button">i</button>
+      <select id="academyScale"><option value="majorPent">Major pentatonic</option><option value="minorPent">Relative minor pentatonic</option><option value="major">Major scale</option><option value="minor">Relative natural minor</option></select></label>
+      <label>Help level <button class="academyHelp" data-help="assistance" aria-label="Explain help levels" type="button">i</button>
+      <select id="academyAssistance"><option value="names">Learn · note names</option><option value="dots">Practice · dots only</option><option value="roots">Recall · roots only</option><option value="blank">Master · blank</option></select></label>
+    </div>
+    <div class="controls" style="margin-top:10px">
+      <label><input type="checkbox" id="academyFollow" checked> Follow loop chord targets</label>
+      <label><input type="checkbox" id="academyTargets" checked> Highlight chord tones <button class="academyHelp" data-help="tones" aria-label="Explain chord tones" type="button">i</button></label>
+      <button type="button" id="academyShow">▶ Show me: four-note lick</button>
+    </div>
+    <p id="academyNow" class="noteLine" aria-live="polite"></p>
+    <div class="scroll"><svg id="academyNeck" role="group" aria-label="Interactive locked-position guitar fretboard"></svg></div>
+    <p class="hint">Select a note to hear its pitch and learn its role. Green = song root; amber = current chord third; pink = current chord fifth; blue = other scale notes.</p>
+    <div id="academyNoteInfo" class="academyTip" aria-live="polite">Select any displayed note for a quick explanation.</div>
+    <div id="academyHelpText" class="academyTip academyHidden" role="status"></div>
+   </div>
+  </div>
+ </div>
+ <div id="academyJam" class="academyHidden academyCard" style="margin-top:14px">
+  <h3>Jam Mode</h3>
+  <p>Use the existing backing track, drums, guitar tones and chord controls above. Your locked-position guide remains available in Learn Mode. Switch back anytime without stopping playback.</p>
+  <button type="button" id="academyBack">Return to guided lessons</button>
+ </div>
+</section>
 <section class="panel" id="cagedPanel">
   <h2>🧭 CAGED Lead Guitar Lab</h2>
   <p class="muted">See how movable chord shapes, chord tones, and lead scales connect. Follow the backing loop or freeze any chord above.</p>
@@ -1276,6 +1344,126 @@ $('handTempo').oninput = () => {
 };
 
 
+
+/* Guided Learning Academy. Deliberately keeps the song scale fixed across chord changes. */
+const academyLessons=[
+ {title:'Memorize one position',goal:'Learn the five pentatonic notes in one small area.',steps:['Play every displayed note ascending and descending slowly.','Find the song root on at least two strings when available.','Repeat the pattern five times without stopping.','Try the same notes with labels hidden.']},
+ {title:'Find roots and thirds',goal:'Hear how chord tones shape a melody.',steps:['Identify the green song root.','Follow the amber third as the backing chord changes.','Play root–third–fifth arpeggios within the zone.','End four short phrases on a chord tone.']},
+ {title:'Play pentatonic phrases',goal:'Turn a memorized scale into musical ideas.',steps:['Play the Show Me lick and repeat it.','Create a two-note question and a two-note answer.','Add a slide or vibrato without leaving the position.','Play four original phrases at a comfortable tempo.']},
+ {title:'Follow a complete loop',goal:'Solo over all four chords without moving your hand.',steps:['Start the backing track at 65–75 BPM.','Play one available chord tone per change.','Connect targets using scale notes in this position.','Improvise for four complete loops without shifting.']},
+ {title:'Hide notes and recall',goal:'Develop recall instead of depending on the display.',steps:['Play with note names visible.','Switch to dots only and repeat.','Switch to roots only and repeat.','Try a complete loop with a blank fretboard.']},
+ {title:'Connect neighboring positions',goal:'Expand only after the first position feels automatic.',steps:['Play your original locked position from memory.','Choose the neighboring position and map its notes.','Find shared notes between the two positions.','Shift deliberately once per loop, then return.']}
+];
+const academyHelp={
+ path:'Work through one position from memory to improvisation before changing positions. The final lesson introduces a neighboring area.',
+ position:'Position Lock shows only a four-fret zone. Keep your fretting hand here through the entire progression; chord targets change, not your position.',
+ scale:'The song key determines a fixed major scale and its relative minor. Unlike chord-by-chord scales, these notes stay consistent through the backing loop.',
+ assistance:'Learn shows note names; Practice hides names; Recall shows only roots; Master removes the notes. Reduce help gradually to build muscle memory.',
+ tones:'Chord tones are root, third and fifth of the currently playing chord. The third tells your ear whether a chord is major or minor. Some chord tones may lie outside the selected pentatonic scale.'
+};
+let academyProgress={};
+try{academyProgress=JSON.parse(localStorage.getItem('guitarJammerAcademyV1')||'{}')||{};}catch(e){academyProgress={};}
+let academySelected=null,academyLastChord='',academyDemoTimers=[];
+function academySave(){try{localStorage.setItem('guitarJammerAcademyV1',JSON.stringify(academyProgress));}catch(e){}}
+function academyKey(){return $('progression').selectedOptions[0].dataset.key;}
+function academyNotes(){
+ const tonic=chrom.indexOf(academyKey()),minor=mod(tonic+9),type=$('academyScale').value;
+ const intervals=type==='majorPent'?[0,2,4,7,9]:type==='minorPent'?[0,3,5,7,10]:type==='major'?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
+ const center=type.startsWith('minor')?minor:tonic;
+ return {tonic,center,allowed:intervals.map(x=>mod(center+x))};
+}
+function academyRender(){
+ const svg=$('academyNeck');if(!svg)return;
+ const start=Number($('academyPosition').value),chord=$('academyFollow').checked?active():progression()[0],s=academyNotes(),help=$('academyAssistance').value;
+ const tones=chordNotes[chord]||[],ns='http://www.w3.org/2000/svg',w=450,h=223;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.style.minWidth='440px';svg.replaceChildren();
+ const add=(tag,attrs,label)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!==undefined)el.textContent=label;svg.append(el);return el;};
+ add('rect',{x:68,y:29,width:360,height:174,rx:5,fill:'#b58a56'});
+ for(let f=0;f<=4;f++){add('line',{x1:68+f*90,y1:29,x2:68+f*90,y2:203,stroke:'#e9dfd1','stroke-width':2});if(f<4)add('text',{x:113+f*90,y:19,'font-size':13,'text-anchor':'middle',fill:'white'},start+f);}
+ for(let string=0;string<6;string++){
+  const y=43+string*29;
+  add('line',{x1:68,y1:y,x2:428,y2:y,stroke:'#f5eee4','stroke-width':1+string*.25});
+  add('text',{x:24,y:y+4,'font-size':13,fill:'white'},['e','B','G','D','A','E'][string]);
+  for(let offset=0;offset<4;offset++){
+   const fret=start+offset,n=mod(tuning[string]+fret),inScale=s.allowed.includes(n),isRoot=n===s.tonic;
+   const role=tones.indexOf(n),isTarget=$('academyTargets').checked&&role>=0;
+   const show=help!=='blank'&&(help==='roots'?isRoot:inScale||isTarget);
+   if(!show)continue;
+   const x=113+offset*90,color=isRoot?'#15a56e':isTarget&&role===1?'#fbbf24':isTarget&&role===2?'#e879f9':isTarget&&role===0?'#15a56e':'#347cdb';
+   const circle=add('circle',{cx:x,cy:y,r:14,fill:color,stroke:'#14243a','stroke-width':1,tabindex:0,role:'button','aria-label':`${chrom[n]} on ${['high E','B','G','D','A','low E'][string]} string fret ${fret}`,class:'academyNote'});
+   const explain=()=>academyExplain(n,string,fret,chord,tones);
+   circle.addEventListener('click',explain);circle.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();explain();}});
+   if(help==='names') {const label=add('text',{x,y:y+4,'font-size':11,'font-weight':'bold','text-anchor':'middle',fill:role===1?'#18202f':'white','pointer-events':'none'},chrom[n]);}
+  }
+ }
+ setText('academyNow',`${academyKey()} major / ${chrom[mod(s.tonic+9)]} minor · frets ${start}–${start+3} · now ${chord} (${tones.map(n=>chrom[n]).join(' · ')})`);
+}
+function academyExplain(n,string,fret,chord,tones){
+ const role=tones.indexOf(n),name=chrom[n],what=role===0?'the chord root':role===1?'the chord third':role===2?'the chord fifth':'a connecting scale note';
+ setText('academyNoteInfo',`${name} · ${['high E','B','G','D','A','low E'][string]} string · fret ${fret}. This is ${what} over ${chord}. ${role>=0?'Try landing here when the chord changes.':'Use it to connect strong chord tones.'}`);
+ academySelected={string,fret};
+ academyPlayNote(string,fret,.45);
+}
+async function academyPlayNote(string,fret,duration){
+ try{
+  ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+  if(!master){master=ctx.createGain();master.gain.value=.65;master.connect(ctx.destination);}
+  leadTone([string,fret],ctx.currentTime+.02,duration);
+ }catch(e){setText('academyNoteInfo','Audio unavailable: '+e.message);}
+}
+function academyStopDemo(){academyDemoTimers.forEach(clearTimeout);academyDemoTimers=[];}
+$('academyShow').onclick=()=>{
+ academyStopDemo();
+ const start=Number($('academyPosition').value),allowed=academyNotes().allowed,positions=[];
+ for(let string=5;string>=0;string--)for(let fret=start;fret<start+4;fret++)if(allowed.includes(mod(tuning[string]+fret)))positions.push({string,fret});
+ const lick=positions.slice(0,3);if(lick.length>=2)lick.push(lick[0]);
+ if(!lick.length)return;
+ const delay=60000/Number($('tempo').value);
+ lick.forEach((p,i)=>academyDemoTimers.push(setTimeout(()=>academyExplain(mod(tuning[p.string]+p.fret),p.string,p.fret,active(),chordNotes[active()]||[]),i*delay)));
+};
+function academyLessonKey(){return academyKey()+':'+$('academyPosition').value+':'+$('academyLesson').value;}
+function academyLessonRender(){
+ const ix=Number($('academyLesson').value),l=academyLessons[ix],key=academyLessonKey(),saved=academyProgress[key]||{steps:[],practiced:false};
+ setText('academyObjective',l.goal);
+ const holder=$('academySteps');holder.replaceChildren();
+ l.steps.forEach((step,i)=>{
+  const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=saved.steps.includes(i);
+  check.addEventListener('change',()=>{
+   const current=academyProgress[key]||{steps:[],practiced:false};
+   current.steps=check.checked?[...new Set([...current.steps,i])]:current.steps.filter(n=>n!==i);
+   academyProgress[key]=current;academySave();academyUpdateProgress();
+  });
+  label.append(check,document.createTextNode(step));holder.append(label);
+ });
+ academyUpdateProgress();
+}
+function academyUpdateProgress(){
+ const key=academyLessonKey(),v=academyProgress[key]||{steps:[],practiced:false};
+ const count=v.steps.length;
+ setText('academyProgressText',`${count}/4 practice steps · ${v.practiced?'lesson marked practiced':'not yet marked practiced'}`);
+ $('academyMeterFill').style.width=(count/4*100)+'%';
+ $('academyDone').textContent=v.practiced?'✓ Practiced — undo':'✓ Mark lesson practiced';
+}
+$('academyDone').onclick=()=>{
+ const key=academyLessonKey(),v=academyProgress[key]||{steps:[],practiced:false};v.practiced=!v.practiced;academyProgress[key]=v;academySave();academyUpdateProgress();
+};
+$('academyNext').onclick=()=>{$('academyLesson').value=String(Math.min(5,Number($('academyLesson').value)+1));academyLessonRender();};
+$('academyLesson').onchange=academyLessonRender;
+$('academyPosition').onchange=()=>{academyRender();academyLessonRender();};
+for(const id of ['academyScale','academyAssistance','academyFollow','academyTargets'])$(id).addEventListener('change',academyRender);
+$('progression').addEventListener('change',()=>{academyRender();academyLessonRender();});
+document.querySelectorAll('[data-help]').forEach(btn=>btn.addEventListener('click',()=>{
+ const box=$('academyHelpText'),key=btn.dataset.help;
+ box.textContent=academyHelp[key];box.classList.remove('academyHidden');
+}));
+function academyMode(learn){
+ $('academyLearn').classList.toggle('academyHidden',!learn);$('academyJam').classList.toggle('academyHidden',learn);
+ $('academyLearnTab').setAttribute('aria-selected',String(learn));$('academyJamTab').setAttribute('aria-selected',String(!learn));
+ if(learn)academyRender();
+}
+$('academyLearnTab').onclick=()=>academyMode(true);$('academyJamTab').onclick=()=>academyMode(false);$('academyBack').onclick=()=>academyMode(true);
+academyLessonRender();academyRender();
+
 /* CAGED learning mode: independent of the existing pentatonic trainer. */
 const cagedTemplates = {
   E:{root:4, frets:[0,2,2,1,0,0]}, A:{root:9,frets:[null,0,2,2,2,0]},
@@ -1340,7 +1528,7 @@ function cagedSyncChords(){
 for(const id of ['cagedShape','cagedScale','cagedFollow','cagedChord','cagedOnly'])$(id).addEventListener('change',cagedRender);
 $('progression').addEventListener('change',cagedSyncChords);
 const originalCagedPaintTransport=paintTransport;
-paintTransport=function(){originalCagedPaintTransport();cagedRender();};
+paintTransport=function(){originalCagedPaintTransport();cagedRender();if(typeof academyRender==="function")academyRender();};
 
 refreshHarmony();
 cagedSyncChords();
