@@ -83,6 +83,8 @@ small,.hint{color:#b9c6d8}
 .academyNote{cursor:pointer}.academyNote:focus{outline:none;stroke:#fff;stroke-width:4}
 .academyHidden{display:none!important}
 @media(max-width:750px){.academyGrid{grid-template-columns:1fr}}
+.songLegend{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+.songLegend span{display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -135,9 +137,13 @@ small,.hint{color:#b9c6d8}
             <option value="Em,D,C,D" data-key="G">Arena rock · descending minor — E minor</option>
             <option value="G,Em,Am,D" data-key="G">Ballad · I–vi–ii–V — G major</option>
           </optgroup>
+          <optgroup label="Song scale practice — simplified arrangements">
+            <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tonic="B" data-mode="minor" data-song="hotel-california" data-arrangement="practice">Eagles · Hotel California — B minor verse (practice arrangement)</option>
+          </optgroup>
         </select></label>
       </div>
       <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
+      <p class="hint" id="arrangementNote"></p>
     </div>
     <div class="group">
       <p class="groupLabel">Feel</p>
@@ -193,7 +199,7 @@ small,.hint{color:#b9c6d8}
     <button id="bm" type="button">Practice iii · Bm</button>
     <span id="selection" class="muted">Following the loop</span>
   </div>
-  <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. Fretboard, chord tones, lead demonstrations, and box positions follow the selected key. Audio starts after you press Play. Change tempo, tone, or progression while playing.</small></p>
+  <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. The Hotel California choice is a simplified B minor verse loop for scale practice — a practice arrangement, not the recording and not the melody. Fretboard, chord tones, lead demonstrations, and box positions follow the selected key. Audio starts after you press Play. Change tempo, tone, or progression while playing.</small></p>
 </section>
 
 
@@ -227,6 +233,7 @@ small,.hint{color:#b9c6d8}
     <div class="controls">
       <label>Position <button class="academyHelp" data-help="position" aria-label="Explain position lock" type="button">i</button>
       <select id="academyPosition"><option value="2">Frets 2–5</option><option value="4">Frets 4–7</option><option value="5">Frets 5–8</option><option value="7">Frets 7–10</option><option value="9">Frets 9–12</option><option value="12">Frets 12–15</option></select></label>
+      <label id="songOctaveLabel" class="academyHidden">Octave <select id="songOctave"></select></label>
       <label>Scale <button class="academyHelp" data-help="scale" aria-label="Explain scale choice" type="button">i</button>
       <select id="academyScale"><option value="majorPent">Major pentatonic</option><option value="minorPent">Relative minor pentatonic</option><option value="major">Major scale</option><option value="minor">Relative natural minor</option></select></label>
       <label>Help level <button class="academyHelp" data-help="assistance" aria-label="Explain help levels" type="button">i</button>
@@ -239,7 +246,28 @@ small,.hint{color:#b9c6d8}
     </div>
     <p id="academyNow" class="noteLine" aria-live="polite"></p>
     <div class="scroll"><svg id="academyNeck" role="group" aria-label="Interactive locked-position guitar fretboard"></svg></div>
-    <p class="hint">Select a note to hear its pitch and learn its role. Green = song root; amber = current chord third; pink = current chord fifth; blue = other scale notes.</p>
+    <p class="hint" id="academyLegend">Select a note to hear its pitch and learn its role. Green = song root; amber = current chord third; pink = current chord fifth; blue = other scale notes.</p>
+    <div id="songScaleTools" class="academyHidden">
+      <div class="songLegend" aria-label="Song scale colors">
+        <span><i class="dot" style="background:#15a56e"></i>Scale root</span>
+        <span><i class="dot" style="background:#347cdb"></i>Scale note</span>
+        <span><i class="dot" style="background:#fbbf24"></i>Chord tone in the scale</span>
+        <span><i class="dot" style="background:#f97316"></i>Chord target outside the scale</span>
+        <span><i class="dot" style="background:#14243a;border:2px dashed #fb923c"></i>Stretch</span>
+      </div>
+      <p class="hint" id="songFretRange"></p>
+      <p id="songScaleExplain" class="academyTip"></p>
+      <div class="controls">
+        <label>Direction <select id="songDirection"><option value="up">Ascending</option><option value="down">Descending</option></select></label>
+        <label>Scale tempo <input type="range" id="songTempo" min="40" max="160" value="80"><output id="songBpm">80 BPM</output></label>
+        <label><input type="checkbox" id="songRepeat" checked> Repeat</label>
+        <label><input type="checkbox" id="songMetronome"> Metronome</label>
+        <label><input type="checkbox" id="songBacking"> Backing track</label>
+        <button type="button" id="songPlay">▶ Play scale</button>
+        <button type="button" id="songStop">■ Stop scale</button>
+      </div>
+      <p id="songScaleReadout" class="noteLine" aria-live="polite">Play the scale to hear each note with its name and finger.</p>
+    </div>
     <div id="academyNoteInfo" class="academyTip" aria-live="polite">Select any displayed note for a quick explanation.</div>
     <div id="academyHelpText" class="academyTip academyHidden" role="status"></div>
    </div>
@@ -361,6 +389,7 @@ small,.hint{color:#b9c6d8}
   <p id="challengeText">On each chord change, land on the green root. Fill the spaces with blue pentatonic notes.</p>
 </section>
 </main>
+<script src="theory/scale-mastery.js"></script>
 <script>
 window.addEventListener('error', e => {
   const el = document.getElementById('status');
@@ -440,10 +469,13 @@ function styleLabel() {
 }
 
 function updateCopy() {
+  const opt = $('progression').selectedOptions[0];
   const tonic = chrom[mod(7 + keyShift)];
   const relative = chrom[mod(4 + keyShift)];
-  setText('keyReadout', tonic + ' major / ' + relative + ' minor');
-  setText('leadBlurb', 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
+  const explicitMinor = opt && opt.dataset.mode === 'minor' && opt.dataset.tonic;
+  setText('keyReadout', explicitMinor ? opt.dataset.tonic + ' minor · relative ' + tonic + ' major' : tonic + ' major / ' + relative + ' minor');
+  const scaleLine = explicitMinor ? opt.dataset.tonic + ' minor / ' + tonic + ' major pentatonic' : tonic + ' major / ' + relative + ' minor pentatonic';
+  setText('leadBlurb', 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + scaleLine + '. Roots outside the scale are landing notes.');
   const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(n => chrom[n]);
   setText('challengeText', 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : ''));
   const iii = mediantChord();
@@ -1121,6 +1153,7 @@ $('stop').onclick = () => {
 };
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
 $('progression').onchange = () => {
+  songStopScale(false);
   labStop();
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
   labChord = progression()[0];
@@ -1128,9 +1161,13 @@ $('progression').onchange = () => {
   refreshHarmony();
   showBoxes();
   labChordButtons();
+  songScaleSync();
+  applySavedSongSetup();
+  if (isSongScaleSong()) persistSongSetup();
   paintTransport();
   neck();
   drawLeadSteps();
+  academyLessonRender();
 };
 $('resume').onclick = () => { selectedChord = null; manualIndex = 0; lastPainted = ''; paintTransport(); neck(); drawLeadSteps(); };
 $('bm').onclick = () => selectChord(mediantChord());
@@ -1363,6 +1400,8 @@ const academyHelp={
 };
 let academyProgress={};
 try{academyProgress=JSON.parse(localStorage.getItem('guitarJammerAcademyV1')||'{}')||{};}catch(e){academyProgress={};}
+let songLessonProgress={};
+try{songLessonProgress=JSON.parse(localStorage.getItem('songScaleLessonV1')||'{}')||{};}catch(e){songLessonProgress={};}
 let academySelected=null,academyLastChord='',academyDemoTimers=[];
 function academySave(){try{localStorage.setItem('guitarJammerAcademyV1',JSON.stringify(academyProgress));}catch(e){}}
 function academyKey(){return $('progression').selectedOptions[0].dataset.key;}
@@ -1373,6 +1412,7 @@ function academyNotes(){
  return {tonic,center,allowed:intervals.map(x=>mod(center+x))};
 }
 function academyRender(){
+ if(isSongScaleSong()){songScaleRender();return;}
  const svg=$('academyNeck');if(!svg)return;
  const start=Number($('academyPosition').value),chord=$('academyFollow').checked?active():progression()[0],s=academyNotes(),help=$('academyAssistance').value;
  const tones=chordNotes[chord]||[],ns='http://www.w3.org/2000/svg',w=450,h=223;
@@ -1413,6 +1453,7 @@ async function academyPlayNote(string,fret,duration){
 }
 function academyStopDemo(){academyDemoTimers.forEach(clearTimeout);academyDemoTimers=[];}
 $('academyShow').onclick=()=>{
+ if(isSongScaleSong()){songPreviewLick();return;}
  academyStopDemo();
  const start=Number($('academyPosition').value),allowed=academyNotes().allowed,positions=[];
  for(let string=5;string>=0;string--)for(let fret=start;fret<start+4;fret++)if(allowed.includes(mod(tuning[string]+fret)))positions.push({string,fret});
@@ -1421,35 +1462,298 @@ $('academyShow').onclick=()=>{
  const delay=60000/Number($('tempo').value);
  lick.forEach((p,i)=>academyDemoTimers.push(setTimeout(()=>academyExplain(mod(tuning[p.string]+p.fret),p.string,p.fret,active(),chordNotes[active()]||[]),i*delay)));
 };
-function academyLessonKey(){return academyKey()+':'+$('academyPosition').value+':'+$('academyLesson').value;}
+const ACADEMY_POSITION_HTML=$('academyPosition').innerHTML;
+const ACADEMY_SCALE_HTML=$('academyScale').innerHTML;
+const ACADEMY_LEGEND_TEXT=$('academyLegend').textContent;
+const ACADEMY_POSITION_HELP=academyHelp.position;
+let songGuide=null,songTimer=null,songCurrent=null,songSelectsReady=false,songDemoTimers=[];
+let savedAcademyPosition='2',savedAcademyScale='majorPent';
+function isSongScaleSong(){
+ const opt=$('progression').selectedOptions[0];
+ return !!(opt&&opt.dataset.song&&opt.dataset.mode==='minor'&&opt.dataset.tonic&&window.ScaleMastery);
+}
+function songScalePack(){
+ const opt=$('progression').selectedOptions[0];
+ const frame=opt.dataset.tonic;
+ const scaleId=$('academyScale').value;
+ const boxIndex=Number($('academyPosition').value);
+ const octave=Number($('songOctave').value||0);
+ const place=ScaleMastery.position({frameTonic:frame,scaleId,boxIndex,octave});
+ const chord=$('academyFollow').checked?active():progression()[0];
+ const notes=place?ScaleMastery.withChordTargets(place,chord):[];
+ return {opt,frame,scaleId,boxIndex,octave,place,chord,notes};
+}
+function fillOctaves(frame,boxIndex){
+ const sel=$('songOctave'),previous=sel.value;
+ const choices=ScaleMastery.availableOctaves(frame,boxIndex);
+ sel.replaceChildren();
+ choices.forEach(choice=>{
+  const opt=document.createElement('option');
+  opt.value=String(choice.octave);
+  opt.textContent='Frets '+choice.low+'–'+choice.high+(choice.octave?' · octave '+(choice.octave+1):'');
+  sel.append(opt);
+ });
+ if([...sel.options].some(opt=>opt.value===previous))sel.value=previous;
+}
+function songScaleSync(){
+ const tools=$('songScaleTools'),octaveLabel=$('songOctaveLabel');
+ const on=isSongScaleSong();
+ if(tools)tools.classList.toggle('academyHidden',!on);
+ if(octaveLabel)octaveLabel.classList.toggle('academyHidden',!on);
+ if(!on){
+  if(songSelectsReady){
+   songSelectsReady=false;
+   $('academyPosition').innerHTML=ACADEMY_POSITION_HTML;
+   $('academyScale').innerHTML=ACADEMY_SCALE_HTML;
+   $('academyPosition').dataset.mode='fret';
+   $('academyScale').dataset.mode='preset';
+   if([...$('academyPosition').options].some(opt=>opt.value===savedAcademyPosition))$('academyPosition').value=savedAcademyPosition;
+   if([...$('academyScale').options].some(opt=>opt.value===savedAcademyScale))$('academyScale').value=savedAcademyScale;
+   academyHelp.position=ACADEMY_POSITION_HELP;
+   setText('academyLegend',ACADEMY_LEGEND_TEXT);
+  }
+  setText('arrangementNote','');
+  return;
+ }
+ if(!songSelectsReady){
+  if($('academyPosition').dataset.mode!=='song'){
+   savedAcademyPosition=$('academyPosition').value;
+   savedAcademyScale=$('academyScale').value;
+  }
+  songSelectsReady=true;
+ }
+ const frame=$('progression').selectedOptions[0].dataset.tonic;
+ const scales=ScaleMastery.scalesForMinor(frame);
+ const scaleSel=$('academyScale');
+ const prevScale=scaleSel.dataset.mode==='song'?scaleSel.value:'minorPent';
+ scaleSel.innerHTML=scales.map(scale=>`<option value="${scale.id}">${scale.shortLabel}</option>`).join('');
+ scaleSel.value=[...scaleSel.options].some(opt=>opt.value===prevScale)?prevScale:scales[0].id;
+ scaleSel.dataset.mode='song';
+ const posSel=$('academyPosition');
+ const prevBox=posSel.dataset.mode==='song'?posSel.value:'0';
+ posSel.innerHTML=ScaleMastery.BOXES.map((box,i)=>`<option value="${i}">${box.name}</option>`).join('');
+ posSel.value=[...posSel.options].some(opt=>opt.value===prevBox)?prevBox:'0';
+ posSel.dataset.mode='song';
+ fillOctaves(frame,Number(posSel.value));
+ academyHelp.position='The locked box stays on the same frets through chord changes and scale changes. Seven-note scales can add a dashed stretch outside the box instead of clipping those notes. The fret range under the diagram is the position you keep.';
+ setText('academyLegend','Green is the scale root. Blue notes are the rest of the scale. Gold notes are chord tones that belong to the scale. Orange notes are chord targets outside the scale. A dashed ring is a stretch.');
+ setText('arrangementNote',ScaleMastery.HOTEL_CALIFORNIA.disclaimer);
+}
+function persistSongSetup(){
+ if(!isSongScaleSong())return;
+ const data={
+  song:$('progression').selectedOptions[0].dataset.song,
+  scale:$('academyScale').value,
+  box:Number($('academyPosition').value),
+  octave:Number($('songOctave').value||0),
+  direction:$('songDirection').value,
+  tempo:Number($('songTempo').value),
+  repeat:$('songRepeat').checked,
+  metronome:$('songMetronome').checked,
+  backing:$('songBacking').checked
+ };
+ try{localStorage.setItem('songScaleMasteryV1',JSON.stringify(data));}catch(e){}
+}
+function applySavedSongSetup(){
+ if(!isSongScaleSong())return;
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem('songScaleMasteryV1')||'{}')||{};}catch(e){saved={};}
+ if(saved.song!==$('progression').selectedOptions[0].dataset.song)return;
+ if(saved.scale&&[...$('academyScale').options].some(opt=>opt.value===saved.scale))$('academyScale').value=saved.scale;
+ if(saved.box!=null&&[...$('academyPosition').options].some(opt=>opt.value===String(saved.box)))$('academyPosition').value=String(saved.box);
+ fillOctaves($('progression').selectedOptions[0].dataset.tonic,Number($('academyPosition').value));
+ if(saved.octave!=null&&[...$('songOctave').options].some(opt=>opt.value===String(saved.octave)))$('songOctave').value=String(saved.octave);
+ if(saved.direction)$('songDirection').value=saved.direction;
+ if(saved.tempo){$('songTempo').value=String(saved.tempo);setText('songBpm',saved.tempo+' BPM');}
+ if(typeof saved.repeat==='boolean')$('songRepeat').checked=saved.repeat;
+ $('songMetronome').checked=!!saved.metronome;
+ $('songBacking').checked=!!saved.backing;
+}
+function restoreSongSetup(){
+ let saved={};
+ try{saved=JSON.parse(localStorage.getItem('songScaleMasteryV1')||'{}')||{};}catch(e){return;}
+ if(!saved.song)return;
+ const opt=[...$('progression').options].find(item=>item.dataset.song===saved.song);
+ if(!opt||$('progression').value===opt.value)return;
+ $('progression').value=opt.value;
+ $('progression').onchange();
+}
+function songScaleRender(){
+ const svg=$('academyNeck');
+ if(!svg||!window.ScaleMastery||!isSongScaleSong())return;
+ const frameNow=$('progression').selectedOptions[0].dataset.tonic;
+ const scaleNow=$('academyScale').value;
+ if(!ScaleMastery.scalesForMinor(frameNow).some(scale=>scale.id===scaleNow))return;
+ const pack=songScalePack();
+ const help=$('academyAssistance').value;
+ const place=pack.place;
+ svg.replaceChildren();
+ if(!place){setText('academyNow','That octave does not fit on the neck.');return;}
+ const low=place.windowLow,high=place.windowHigh,count=Math.max(1,high-low+1),col=78,ns='http://www.w3.org/2000/svg',w=90+count*col,h=250;
+ svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ svg.style.minWidth=Math.max(440,w)+'px';
+ svg.dataset.coreLow=String(place.coreLow);
+ svg.dataset.coreHigh=String(place.coreHigh);
+ svg.dataset.box=String(place.boxIndex);
+ svg.dataset.octave=String(place.octave);
+ svg.dataset.scale=pack.scaleId;
+ const add=(tag,attrs,label)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!==undefined)el.textContent=label;svg.append(el);return el;};
+ add('rect',{x:68,y:36,width:count*col,height:174,rx:5,fill:'#b58a56'});
+ for(let fret=low;fret<=high+1;fret++){const x=68+(fret-low)*col;add('line',{x1:x,y1:36,x2:x,y2:210,stroke:'#e9dfd1','stroke-width':2});}
+ for(let fret=low;fret<=high;fret++)add('text',{x:68+(fret-low)*col+col/2,y:24,'font-size':13,'text-anchor':'middle',fill:'white'},String(fret));
+ const visible=pack.notes.filter(note=>{
+  if(help==='blank')return false;
+  if(help==='roots')return note.isScaleTonic||note.outsideScale;
+  return true;
+ });
+ for(let string=0;string<6;string++){
+  const y=50+string*29;
+  add('line',{x1:68,y1:y,x2:68+count*col,y2:y,stroke:'#f5eee4','stroke-width':1+string*.25});
+  add('text',{x:24,y:y+4,'font-size':13,fill:'white'},['e','B','G','D','A','E'][string]);
+  visible.filter(note=>note.string===string).forEach(note=>{
+   const x=68+(note.fret-low)*col+col/2;
+   const current=songCurrent&&songCurrent.string===note.string&&songCurrent.fret===note.fret&&songCurrent.midi===note.midi;
+   const fill=note.outsideScale?'#f97316':note.isScaleTonic?'#15a56e':note.chordRole?'#fbbf24':'#347cdb';
+   const labelColor=note.chordRole&&!note.outsideScale&&!note.isScaleTonic?'#18202f':'white';
+   const circle=add('circle',{
+    cx:x,cy:y,r:15,fill,stroke:current?'#fef08a':(note.stretch?'#fb923c':'#14243a'),
+    'stroke-width':current?4:(note.stretch?3:1),'stroke-dasharray':note.stretch&&!current?'4 3':'none',
+    tabindex:0,role:'button',class:'academyNote',
+    'data-string':note.string,'data-fret':note.fret,'data-midi':note.midi,'data-pc':note.pc,
+    'data-name':note.name,'data-finger':note.finger,'data-stretch':note.stretch?'1':'0',
+    'data-outside':note.outsideScale?'1':'0','data-tonic':note.isScaleTonic?'1':'0','data-role':note.chordRole||'',
+    'aria-label':`${note.name} finger ${note.finger} ${note.stringName} fret ${note.fret}. ${note.advice}${note.outsideScale?' Outside the scale.':''}`
+   });
+   const explain=()=>{
+    const role=note.outsideScale?'an outside-scale chord target':note.chordRole==='root'?'a chord root in the scale':note.chordRole==='third'?'a chord third in the scale':note.chordRole==='fifth'?'a chord fifth in the scale':note.isScaleTonic?'the scale root':'a scale note';
+    setText('academyNoteInfo',`${note.name} · finger ${note.finger} · ${note.stringName} · fret ${note.fret}. ${note.advice} This is ${role} over ${pack.chord}.`);
+    songAudition(note);
+   };
+   circle.addEventListener('click',explain);
+   circle.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();explain();}});
+   if(help==='names'){
+    add('text',{x,y:y+4,'font-size':11,'font-weight':'bold','text-anchor':'middle',fill:labelColor,'pointer-events':'none'},note.name);
+    add('text',{x:x+18,y:y+14,'font-size':10,fill:'#fde68a','pointer-events':'none'},String(note.finger));
+   }
+  });
+ }
+ setText('academyNow',`${place.scale.label} · ${place.boxName} · frets ${place.coreLow}–${place.coreHigh} · now ${pack.chord}`);
+ $('academyScale').title=place.scale.label;
+ const stretched=place.windowLow!==place.coreLow||place.windowHigh!==place.coreHigh;
+ setText('songFretRange',`${place.boxName} · locked frets ${place.coreLow}–${place.coreHigh}`+(stretched?` · diagram includes stretches from fret ${place.windowLow} to ${place.windowHigh}`:' · no extra stretch frets')+'. The box stays here when the chord or the scale changes.');
+ setText('songScaleExplain',ScaleMastery.naturalMinorCaveat(pack.frame)+' '+ScaleMastery.explainChord(pack.frame,pack.scaleId,pack.chord));
+}
+function songAudition(note){
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)return;
+ try{
+  ctx=ctx||new AudioCtx();
+  ctx.resume().then(()=>{
+   if(!master){master=ctx.createGain();master.gain.value=.65;master.connect(ctx.destination);}
+   const dur=Math.min(.55,ScaleMastery.stepMs(Number($('songTempo').value))/1000*.9);
+   leadTone([note.string,note.fret],ctx.currentTime+.02,dur);
+   if($('songMetronome').checked)tick(ctx.currentTime+.02);
+  }).catch(()=>{});
+ }catch(e){}
+}
+function songStopScale(render){
+ if(songTimer)clearInterval(songTimer);
+ songTimer=null;
+ songDemoTimers.forEach(clearTimeout);
+ songDemoTimers=[];
+ if(songGuide)songGuide.stop();
+ songGuide=null;
+ songCurrent=null;
+ if(render&&isSongScaleSong()){
+  songScaleRender();
+  setText('songScaleReadout','Scale stopped. Play starts again from the first note.');
+ }
+}
+function songPlayScale(){
+ if(!isSongScaleSong())return;
+ songStopScale(false);
+ const pack=songScalePack();
+ if(!pack.place)return;
+ const notes=ScaleMastery.guidedNotes(pack.notes,$('songDirection').value);
+ if(!notes.length)return;
+ songGuide=ScaleMastery.createGuide(notes,{repeat:$('songRepeat').checked});
+ songGuide.start();
+ const run=()=>{
+  if(!songGuide||!songGuide.running)return;
+  const note=songGuide.advance();
+  if(!note)return;
+  songCurrent=note;
+  songScaleRender();
+  setText('songScaleReadout',`${note.name} · finger ${note.finger} · ${note.stringName} string · fret ${note.fret} · ${note.advice}`);
+  songAudition(note);
+  if(!songGuide||!songGuide.running){clearInterval(songTimer);songTimer=null;songGuide=null;}
+ };
+ if($('songBacking').checked&&!playing)$('play').click();
+ run();
+ if(songGuide&&songGuide.running)songTimer=setInterval(run,ScaleMastery.stepMs(Number($('songTempo').value)));
+}
+function songPreviewLick(){
+ songStopScale(false);
+ const pack=songScalePack();
+ if(!pack.place)return;
+ const notes=ScaleMastery.guidedNotes(pack.notes,'up').slice(0,4);
+ if(notes.length>=2)notes.push(notes[0]);
+ const delay=ScaleMastery.stepMs(Number($('tempo').value));
+ notes.forEach((note,i)=>{
+  songDemoTimers.push(setTimeout(()=>{
+   songCurrent=note;
+   songScaleRender();
+   setText('songScaleReadout',`${note.name} · finger ${note.finger} · ${note.stringName} string · fret ${note.fret} · ${note.advice}`);
+   songAudition(note);
+  },i*delay));
+ });
+}
+function lessonState(){return isSongScaleSong()?songLessonProgress:academyProgress;}
+function lessonCommit(){
+ if(isSongScaleSong()){try{localStorage.setItem('songScaleLessonV1',JSON.stringify(songLessonProgress));}catch(e){}}
+ else academySave();
+}
+function academyLessonKey(){
+ if(isSongScaleSong()){
+  const song=$('progression').selectedOptions[0].dataset.song;
+  return song+':'+$('academyPosition').value+':'+$('songOctave').value+':'+$('academyScale').value+':'+$('academyLesson').value;
+ }
+ return academyKey()+':'+$('academyPosition').value+':'+$('academyLesson').value;
+}
 function academyLessonRender(){
- const ix=Number($('academyLesson').value),l=academyLessons[ix],key=academyLessonKey(),saved=academyProgress[key]||{steps:[],practiced:false};
+ const ix=Number($('academyLesson').value),l=academyLessons[ix],key=academyLessonKey(),saved=lessonState()[key]||{steps:[],practiced:false};
  setText('academyObjective',l.goal);
  const holder=$('academySteps');holder.replaceChildren();
  l.steps.forEach((step,i)=>{
   const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=saved.steps.includes(i);
   check.addEventListener('change',()=>{
-   const current=academyProgress[key]||{steps:[],practiced:false};
+   const current=lessonState()[key]||{steps:[],practiced:false};
    current.steps=check.checked?[...new Set([...current.steps,i])]:current.steps.filter(n=>n!==i);
-   academyProgress[key]=current;academySave();academyUpdateProgress();
+   lessonState()[key]=current;lessonCommit();academyUpdateProgress();
   });
   label.append(check,document.createTextNode(step));holder.append(label);
  });
  academyUpdateProgress();
 }
 function academyUpdateProgress(){
- const key=academyLessonKey(),v=academyProgress[key]||{steps:[],practiced:false};
+ const key=academyLessonKey(),v=lessonState()[key]||{steps:[],practiced:false};
  const count=v.steps.length;
  setText('academyProgressText',`${count}/4 practice steps · ${v.practiced?'lesson marked practiced':'not yet marked practiced'}`);
  $('academyMeterFill').style.width=(count/4*100)+'%';
  $('academyDone').textContent=v.practiced?'✓ Practiced — undo':'✓ Mark lesson practiced';
 }
 $('academyDone').onclick=()=>{
- const key=academyLessonKey(),v=academyProgress[key]||{steps:[],practiced:false};v.practiced=!v.practiced;academyProgress[key]=v;academySave();academyUpdateProgress();
+ const key=academyLessonKey(),v=lessonState()[key]||{steps:[],practiced:false};v.practiced=!v.practiced;lessonState()[key]=v;lessonCommit();academyUpdateProgress();
 };
 $('academyNext').onclick=()=>{$('academyLesson').value=String(Math.min(5,Number($('academyLesson').value)+1));academyLessonRender();};
 $('academyLesson').onchange=academyLessonRender;
-$('academyPosition').onchange=()=>{academyRender();academyLessonRender();};
+$('academyPosition').onchange=()=>{
+ if(isSongScaleSong()){
+  fillOctaves($('progression').selectedOptions[0].dataset.tonic, Number($('academyPosition').value));
+  persistSongSetup();
+ }
+ academyRender();academyLessonRender();
+};
 for(const id of ['academyScale','academyAssistance','academyFollow','academyTargets'])$(id).addEventListener('change',academyRender);
 $('progression').addEventListener('change',()=>{academyRender();academyLessonRender();});
 document.querySelectorAll('[data-help]').forEach(btn=>btn.addEventListener('click',()=>{
@@ -1462,6 +1766,12 @@ function academyMode(learn){
  if(learn)academyRender();
 }
 $('academyLearnTab').onclick=()=>academyMode(true);$('academyJamTab').onclick=()=>academyMode(false);$('academyBack').onclick=()=>academyMode(true);
+$('academyScale').addEventListener('change',()=>{if(!isSongScaleSong())return;persistSongSetup();academyLessonRender();});
+for(const id of ['songDirection','songRepeat','songMetronome','songBacking'])$(id).addEventListener('change',persistSongSetup);
+$('songOctave').addEventListener('change',()=>{persistSongSetup();academyRender();academyLessonRender();});
+$('songTempo').oninput=()=>{setText('songBpm',$('songTempo').value+' BPM');persistSongSetup();};
+$('songPlay').onclick=()=>songPlayScale();
+$('songStop').onclick=()=>songStopScale(true);
 academyLessonRender();academyRender();
 
 /* CAGED learning mode: independent of the existing pentatonic trainer. */
@@ -1538,6 +1848,7 @@ applyFilter('pent');
 paintTransport();
 neck();
 drawLeadSteps();
+restoreSongSetup();
 </script>
 </body>
 </html>
