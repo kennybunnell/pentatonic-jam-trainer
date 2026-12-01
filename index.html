@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pentatonic Jam Trainer v15</title>
+<title>Pentatonic Jam Trainer v16</title>
 <style>
 body{background:#101827;color:#f1f5f9;font:16px system-ui;margin:0;padding:24px}
 main{max-width:1150px;margin:auto}
@@ -42,7 +42,24 @@ input[type=range]{width:130px}
 small,.hint{color:#b9c6d8}
 #status{font-weight:bold;color:#a6f3ca}
 .groupLabel{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#a8b6cb}
-.setup{display:grid;grid-template-columns:1.15fr .85fr .95fr;gap:12px}
+.setup{display:grid;grid-template-columns:1.15fr .85fr .95fr;grid-template-areas:"song feel mix" "arrange arrange arrange";gap:12px}
+.songGroup{grid-area:song}.feelGroup{grid-area:feel}.mixGroup{grid-area:mix}
+.arrangement{grid-area:arrange;display:flex;flex-direction:column;gap:8px}
+.arrangeGrid,.vocalRow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.vocalRow{align-items:center}
+.helpBtn{min-width:2rem;min-height:2rem;padding:0 .55rem;border-radius:999px;font-weight:800;line-height:1}
+.helpText{margin:.35rem 0 0;background:#152238;border-radius:8px;padding:8px 10px}
+#pitchOffset{width:5.2rem;background:#304461;color:white;border:1px solid #5a6d89;border-radius:8px;padding:9px 10px}
+.arrangement select,.arrangement input{max-width:100%}
+.readout{display:flex;flex-wrap:wrap;gap:8px 14px;margin:4px 0}
+.readout span{background:#152238;border-radius:8px;padding:6px 8px}
+.diagrams{display:flex;gap:10px;overflow-x:auto;padding:8px 0 4px}
+.diagram{margin:0;min-width:108px;background:#152238;border:2px solid transparent;border-radius:10px;padding:8px}
+.diagram.on{border-color:#8df3bf}
+.diagram.selected{border-color:#fbbf24}
+.diagram figcaption{font-weight:800;text-align:center;line-height:1.2}
+.diagram .sounds{display:block;font-size:12px;font-weight:600;color:#d6e2f0;text-align:center}
+.diagram svg{min-width:0;width:96px;height:auto}
 .group{background:#152238;border-radius:12px;padding:12px}
 .group .controls{gap:8px}
 .nowbar{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;position:sticky;top:0;z-index:5;background:#14243a;border:1px solid #466182;border-radius:12px;padding:8px 12px;margin:14px 0;box-shadow:0 10px 24px rgba(0,0,0,.28)}
@@ -68,14 +85,14 @@ small,.hint{color:#b9c6d8}
 .boxBtn{min-width:110px}
 .boxBtn.active{background:#116d54;border-color:#a7f3d0}
 .noteLine{font-size:18px;color:#fde68a;font-weight:700}
-@media(max-width:900px){.setup,.nowbar{grid-template-columns:1fr}.nowActions{justify-content:flex-start}}
+@media(max-width:900px){.setup{grid-template-columns:1fr;grid-template-areas:"song" "arrange" "feel" "mix"}.nowbar{grid-template-columns:1fr}.nowActions{justify-content:flex-start}}
 @media(max-width:600px){body{padding:12px}.chord{padding:10px;font-size:19px}.nowChord{font-size:32px}h1{font-size:1.45rem}}
 </style>
 </head>
 <body>
 <main>
 <h1>🎸 Pentatonic Jam Trainer</h1>
-<p class="muted">Original-key song loops · automatic pentatonic transposition · root-note navigation</p>
+<p class="muted">Original-key song loops · capo and vocal-key assistant · pentatonic fretboard</p>
 
 <div class="nowbar">
   <div>
@@ -100,34 +117,34 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="setup">
-    <div class="group">
+    <div class="group songGroup">
       <p class="groupLabel">Song</p>
       <div class="controls">
         <label>Loop / song <select id="progression">
           <optgroup label="Practice progressions — G major / E minor">
-            <option value="G,D,Em,C" data-key="G">Classic rock · G – D – Em – C</option>
-            <option value="Em,C,G,D" data-key="G">Minor rock · Em – C – G – D</option>
-            <option value="G,Em,C,D" data-key="G">Acoustic · G – Em – C – D</option>
+            <option value="G,D,Em,C" data-key="G" data-tonic="G" data-mode="major" data-song="classic-rock">Classic rock · G – D – Em – C</option>
+            <option value="Em,C,G,D" data-key="G" data-tonic="E" data-mode="minor" data-song="minor-rock">Minor rock · Em – C – G – D</option>
+            <option value="G,Em,C,D" data-key="G" data-tonic="G" data-mode="major" data-song="acoustic">Acoustic · G – Em – C – D</option>
           </optgroup>
           <optgroup label="Song-inspired loops — original keys">
-            <option value="E,B,C#m,A" data-key="E">Journey · Don't Stop Believin' — E major</option>
-            <option value="D,A,Bm,G" data-key="D">U2 · With or Without You — D major</option>
-            <option value="D,A,Bm,G" data-key="D">Bryan Adams · Summer of '69 — D major (practice loop)</option>
-            <option value="Em,C,D,Em" data-key="G">Bon Jovi · Livin' on a Prayer — E minor (practice loop)</option>
-            <option value="G,D,C,G" data-key="G">Eagles · Take It Easy — G major (practice loop)</option>
-            <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tempo="74">Eagles · Hotel California — B minor (practice loop)</option>
-            <option value="D,C,G,D" data-key="G">Boston · More Than a Feeling — G major (practice loop)</option>
-            <option value="C,G,Am,F" data-key="C">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
-            <option value="B,G#m,E,F#" data-key="B">Journey · Faithfully — B major (practice loop)</option>
-            <option value="G,C,D,G" data-key="G">Country / folk · I–IV–V–I — G major</option>
-            <option value="Em,D,C,D" data-key="G">Arena rock · descending minor — E minor</option>
-            <option value="G,Em,Am,D" data-key="G">Ballad · I–vi–ii–V — G major</option>
+            <option value="E,B,C#m,A" data-key="E" data-tonic="E" data-mode="major" data-song="dont-stop-believin">Journey · Don't Stop Believin' — E major</option>
+            <option value="D,A,Bm,G" data-key="D" data-tonic="D" data-mode="major" data-song="with-or-without-you">U2 · With or Without You — D major</option>
+            <option value="D,A,Bm,G" data-key="D" data-tonic="D" data-mode="major" data-song="summer-of-69">Bryan Adams · Summer of '69 — D major (practice loop)</option>
+            <option value="Em,C,D,Em" data-key="G" data-tonic="E" data-mode="minor" data-song="livin-on-a-prayer">Bon Jovi · Livin' on a Prayer — E minor (practice loop)</option>
+            <option value="G,D,C,G" data-key="G" data-tonic="G" data-mode="major" data-song="take-it-easy">Eagles · Take It Easy — G major (practice loop)</option>
+            <option value="Bm,F#7,A,E,G,D,Em,F#7" data-key="D" data-tonic="B" data-mode="minor" data-tempo="74" data-easy-capo="2" data-song="hotel-california">Eagles · Hotel California — B minor (practice loop)</option>
+            <option value="D,C,G,D" data-key="G" data-tonic="G" data-mode="major" data-song="more-than-a-feeling">Boston · More Than a Feeling — G major (practice loop)</option>
+            <option value="C,G,Am,F" data-key="C" data-tonic="C" data-mode="major" data-song="have-you-ever-seen-the-rain">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
+            <option value="B,G#m,E,F#" data-key="B" data-tonic="B" data-mode="major" data-song="faithfully">Journey · Faithfully — B major (practice loop)</option>
+            <option value="G,C,D,G" data-key="G" data-tonic="G" data-mode="major" data-song="country-folk">Country / folk · I–IV–V–I — G major</option>
+            <option value="Em,D,C,D" data-key="G" data-tonic="E" data-mode="minor" data-song="arena-rock">Arena rock · descending minor — E minor</option>
+            <option value="G,Em,Am,D" data-key="G" data-tonic="G" data-mode="major" data-song="ballad">Ballad · I–vi–ii–V — G major</option>
           </optgroup>
         </select></label>
       </div>
-      <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
+      <p class="hint">The readout follows the sounding key. Original key and no capo is the default until you choose easy shapes, a capo, or a semitone offset.</p>
     </div>
-    <div class="group">
+    <div class="group feelGroup">
       <p class="groupLabel">Feel</p>
       <div class="controls">
         <label>Strumming <select id="style">
@@ -160,7 +177,7 @@ small,.hint{color:#b9c6d8}
         </select></label>
       </div>
     </div>
-    <div class="group">
+    <div class="group mixGroup">
       <p class="groupLabel">Mix</p>
       <div class="controls">
         <label>Guitar <input id="guitarVolume" type="range" min="0" max="100" value="70"><output id="guitarVolOut">70</output></label>
@@ -173,20 +190,74 @@ small,.hint{color:#b9c6d8}
         <label><input type="checkbox" id="fillsOn" checked> Four-bar drum fills</label>
       </div>
     </div>
+    <div class="group arrangement" id="arrangement">
+      <p class="groupLabel">Capo, transpose, and vocal key</p>
+      <div class="arrangeGrid">
+        <label>Arrangement <select id="arrangePreset">
+          <option value="original">Original key · no capo</option>
+          <option value="easy">Easy chord shapes</option>
+          <option value="custom">Custom</option>
+        </select></label>
+        <label>Capo <select id="capo" aria-describedby="helpCapo">
+          <option value="0">0 · no capo</option>
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+          <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+          <option value="10">10</option><option value="11">11</option><option value="12">12</option>
+        </select></label>
+        <button type="button" class="helpBtn" aria-label="Help: capo" aria-expanded="false" aria-controls="helpCapo">?</button>
+        <label>Transpose <input id="pitchOffset" type="number" inputmode="numeric" step="1" value="0" aria-label="Signed semitone transposition from the original key" aria-describedby="helpSounding"> semitones</label>
+        <button type="button" class="helpBtn" aria-label="Help: sounding key" aria-expanded="false" aria-controls="helpSounding">?</button>
+        <label>When capo moves <select id="capoMode">
+          <option value="fixed-shape">Keep shapes · pitch follows capo</option>
+          <option value="fixed-sounding">Keep sounding key · shapes follow capo</option>
+        </select></label>
+        <button type="button" class="helpBtn" aria-label="Help: chord shape" aria-expanded="false" aria-controls="helpShape">?</button>
+        <button id="resetArrangement" type="button">Reset original</button>
+      </div>
+      <div class="vocalRow">
+        <strong>Vocal fit</strong>
+        <button id="tooHigh" type="button">Too high</button>
+        <button id="tooLow" type="button">Too low</button>
+        <button id="justRight" type="button">Just right</button>
+        <button id="restoreArrangement" type="button">Restore saved</button>
+        <button type="button" class="helpBtn" aria-label="Help: vocal comfort" aria-expanded="false" aria-controls="helpVocal">?</button>
+        <button type="button" class="helpBtn" aria-label="Help: looper" aria-expanded="false" aria-controls="helpLooper">?</button>
+      </div>
+      <p class="hint" id="vocalHint">Sing the highest and the lowest passages before you decide. Too high lowers what you hear by one semitone. Too low raises it by one semitone. A key name alone does not mean the song fits your voice.</p>
+      <div class="readout" id="arrangeReadout" aria-live="polite">
+        <span id="shapeKey">Shape key</span>
+        <span id="capoReadout">Capo 0</span>
+        <span id="soundingKey">Sounding key</span>
+        <span id="offsetReadout">Offset from original: 0</span>
+      </div>
+      <p class="hint" id="shapeChordList"></p>
+      <p class="hint" id="soundingChordList"></p>
+      <p class="hint" id="boundaryHint" aria-live="polite"></p>
+      <p class="hint" id="saveState" aria-live="polite"></p>
+      <p id="helpCapo" class="helpText" hidden>A capo clamps every string at one fret and makes that fret the new nut. Capo 0 means no capo. In “keep shapes” mode, a higher capo raises the pitch and the grips stay the same. In “keep sounding key” mode, moving the capo changes the grips so the song stays in the same key.</p>
+      <p id="helpSounding" class="helpText" hidden>The sounding key is the key you hear. It is the song’s original key plus the signed semitone offset. Shape names and the capo are only how you finger that sound. The offset is not folded back into a single octave.</p>
+      <p id="helpShape" class="helpText" hidden>Shape names are the grips you fret, counted from the capo if one is on, or from the nut if it is not. Easy shapes for Hotel California are A minor grips; capo 2 makes them sound in B minor. Diagrams below use those grips, with mute and open labels. Open means open relative to the capo.</p>
+      <p id="helpVocal" class="helpText" hidden>Sing the highest passage and the lowest passage. If the high notes strain, choose Too high and the backing moves down one semitone. If the low notes disappear, choose Too low and the backing moves up one semitone. The name of the key does not, by itself, tell you whether the song fits your voice. The semitone offset is not folded back into a single octave. At capo 0 or capo 12 the grips change so the new pitch stays playable. Just right stores this song’s capo and offset on this device. Reset original returns to the recorded key with no capo. Restore saved puts the stored arrangement back.</p>
+      <p id="helpLooper" class="helpText" hidden>The progression loops until you stop it. Changing the song, capo, transpose, or vocal key stops the current audio, clears a locked chord, and starts the loop again at bar 1 so old notes and the old chord lock are not left running.</p>
+    </div>
   </div>
   <p class="hint" id="cue">Space plays and stops. Click a chord to freeze the neck and the track on it. Resume progression lets the loop move again.</p>
   <div class="chords" id="chords"></div>
+  <div class="diagrams" id="diagrams" aria-label="Chord diagrams for the current shapes"></div>
   <div class="controls" style="margin-top:12px">
     <button id="resume" type="button">↻ Resume progression</button>
     <button id="bm" type="button">Practice iii · Bm</button>
     <span id="selection" class="muted">Following the loop</span>
   </div>
-  <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. Fretboard, chord tones, lead demonstrations, and box positions follow the selected key. Audio starts after you press Play. Change tempo, tone, or progression while playing.</small></p>
+  <p><small>4 beats per chord, continuous looping. Song-inspired arrangements use their listed original keys but simplified practice progressions, not full song transcriptions or recordings. Chord diagrams are standard grips for these practice chords, not a transcription of a recording. Fretboard, chord tones, lead demonstrations, and box positions follow the sounding key. Audio starts after you press Play. Change tempo, tone, capo, or progression while playing.</small></p>
 </section>
 
 <section class="panel">
   <div class="controls">
     <label>Fret range <select id="range"><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
+    <label><input type="checkbox" id="capoOnLead"> Capo stays on for lead</label>
+    <button type="button" class="helpBtn" aria-label="Help: physical lead frets" aria-expanded="false" aria-controls="helpFrets">?</button>
     <label><input type="checkbox" id="names" checked> Show labels</label>
     <label>Fretboard labels <select id="fingerDisplay">
       <option value="notes">Note names</option>
@@ -195,6 +266,8 @@ small,.hint{color:#b9c6d8}
     </select></label>
   </div>
   <p class="hint" id="neckCue">Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.</p>
+  <p id="helpFrets" class="helpText" hidden>Fret numbers on the neck are physical frets counted from the nut. The lead neck assumes the capo is off unless you check “Capo stays on for lead.” With that on, frets behind the capo are marked unavailable, the capo fret sounds as the open string, and the lower numbers are frets relative to the capo.</p>
+  <p class="hint" id="fretLabel"></p>
   <div class="scroll"><svg id="neck" role="img" aria-label="Transposable major and relative minor pentatonic fretboard"></svg></div>
   <div class="legend" id="noteFilters" aria-label="Choose which notes to see and hear">
     <button type="button" data-filter="pent" class="filterBtn active" aria-pressed="true"><i class="dot" style="background:#347cdb"></i>Pentatonic only</button>
@@ -204,7 +277,7 @@ small,.hint{color:#b9c6d8}
     <button type="button" data-filter="all" class="filterBtn" aria-pressed="false"><i class="dot" style="background:linear-gradient(90deg,#347cdb 33%,#15a56e 33%,#15a56e 66%,#d99a31 66%)"></i>All notes</button>
   </div>
   <div class="fingerLegend"><strong>Fretting-hand finger guide:</strong> <span>1 = Index</span><span>2 = Middle</span><span>3 = Ring</span><span>4 = Pinky</span><span>0 = Open string</span></div>
-  <p class="hint" id="fingerHint">Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the selected song key.</p>
+  <p class="hint" id="fingerHint">Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the sounding key, and the numbers on the neck are physical frets from the nut.</p>
   <p class="hint" id="filterHelp" aria-live="polite">Pentatonic notes update automatically with the selected song key.</p>
   <p id="tip" class="noteLine"></p>
 </section>
@@ -279,19 +352,13 @@ small,.hint{color:#b9c6d8}
   <p id="challengeText">On each chord change, land on the green root. Fill the spaces with blue pentatonic notes.</p>
 </section>
 </main>
+<script src="lib/arrangement.js"></script>
 <script>
 window.addEventListener('error', e => {
   const el = document.getElementById('status');
   if (el) el.textContent = 'Error: ' + e.message;
 });
 
-const boxShapes = [
-  [[12,15],[12,15],[12,14],[12,14],[12,14],[12,15]],
-  [[15,17],[15,17],[14,16],[14,17],[14,17],[15,17]],
-  [[17,19],[17,20],[16,19],[17,19],[17,19],[17,19]],
-  [[19,22],[20,22],[19,21],[19,21],[19,22],[19,22]],
-  [[22,24],[22,24],[21,24],[21,24],[22,24],[22,24]]
-];
 let selectedBox = 0;
 const chrom = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const tuning = [4,11,7,2,9,4];
@@ -299,8 +366,44 @@ let pent = [4,7,9,11,2];
 const chordNotes = {}, root = {};
 const mod = n => (n % 12 + 12) % 12;
 let keyShift = 0;
+let state = PJT.originalState();
+let boundaryMessage = '';
+let transportGen = 0;
+let starting = false;
+let uiLock = false;
 const $ = id => document.getElementById(id);
-const progression = () => $('progression').value.split(',');
+function currentSong() {
+  const opt = $('progression').selectedOptions[0];
+  const easy = opt.dataset.easyCapo;
+  return {
+    id: opt.dataset.song,
+    chords: opt.value.split(','),
+    relativeMajorPc: PJT.notePc(opt.dataset.key),
+    tonicPc: PJT.notePc(opt.dataset.tonic),
+    mode: opt.dataset.mode === 'minor' ? 'minor' : 'major',
+    easyCapo: easy == null || easy === '' ? null : Number(easy)
+  };
+}
+function progression() { return PJT.realize(currentSong().chords, state).sounding; }
+function shapeProgression() { return PJT.realize(currentSong().chords, state).shapes; }
+function safeStorage() {
+  try {
+    const probe = '__pjt_probe';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return localStorage;
+  } catch (e) {
+    return PJT.memoryStorage();
+  }
+}
+function prettyPc(pc) {
+  const song = currentSong();
+  return PJT.spellPc(pc, PJT.prefersFlats(PJT.mod(song.tonicPc + state.offset), song.mode));
+}
+function pretty(chord) {
+  const song = currentSong();
+  return PJT.displayChord(chord, PJT.mod(song.tonicPc + state.offset), song.mode);
+}
 
 let noteFilter = 'pent';
 let selectedChord = null;
@@ -312,12 +415,10 @@ let labChord = 'G', labSequence = [], labIndex = 0, labTimer = null, labRunning 
 let lastPainted = '';
 
 function chordParts(c) {
-  const m = /^([A-G](?:#|b)?)(m?)$/.exec(c);
-  if (!m) throw Error('Unsupported chord ' + c);
-  const aliases = {Db:'C#', Eb:'D#', Gb:'F#', Ab:'G#', Bb:'A#'};
-  return {pc: chrom.indexOf(aliases[m[1]] || m[1]), minor: m[2] === 'm'};
+  const p = PJT.chordParts(c);
+  return {pc: p.pc, quality: p.quality, minor: p.quality === 'm'};
 }
-function chordName(pc, minor) { return chrom[mod(pc)] + (minor ? 'm' : ''); }
+function chordName(pc, minor) { return PJT.chordName(pc, minor); }
 function sourceName(c) { const p = chordParts(c); return chordName(p.pc - keyShift, p.minor); }
 function mediantChord() { return chordName(mod(7 + keyShift + 4), true); }
 function countBeat() {
@@ -358,41 +459,57 @@ function styleLabel() {
 }
 
 function updateCopy() {
-  const tonic = chrom[mod(7 + keyShift)];
-  const relative = chrom[mod(4 + keyShift)];
-  setText('keyReadout', tonic + ' major / ' + relative + ' minor');
-  setText('leadBlurb', 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
-  const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(n => chrom[n]);
+  const song = currentSong();
+  const soundingTonic = mod(song.tonicPc + state.offset);
+  const label = PJT.keyLabel(soundingTonic, song.mode);
+  const relative = PJT.relativeLabel(soundingTonic, song.mode);
+  setText('keyReadout', label + ' · ' + relative);
+  setText('leadBlurb', 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The sounding scale is ' + label + ' · ' + relative + ' pentatonic. Roots outside the scale are landing notes.');
+  const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(prettyPc);
   setText('challengeText', 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : ''));
   const iii = mediantChord();
-  $('bm').textContent = 'Practice iii · ' + iii;
-  $('bm').title = 'Lock the iii chord (' + iii + ') so you can land on its root. Resume the loop when you want the changes back.';
+  $('bm').textContent = 'Practice iii · ' + pretty(iii);
+  $('bm').title = 'Lock the iii chord (' + pretty(iii) + ') so you can land on its root. Resume the loop when you want the changes back.';
 }
 
 function refreshHarmony() {
-  const opt = $('progression').selectedOptions[0];
-  keyShift = mod(chrom.indexOf(opt.dataset.key) - 7);
-  pent.splice(0, pent.length, ...[4, 7, 9, 11, 2].map(n => mod(n + keyShift)));
+  const song = currentSong();
+  keyShift = PJT.keyShiftFor(song.relativeMajorPc, state.offset);
+  pent.splice(0, pent.length, ...PJT.pentatonic(keyShift));
   for (const c of [...new Set([...progression(), mediantChord()])]) {
     const p = chordParts(c);
     root[c] = p.pc;
-    chordNotes[c] = [p.pc, mod(p.pc + (p.minor ? 3 : 4)), mod(p.pc + 7)];
+    chordNotes[c] = PJT.chordTones(c);
   }
   updateCopy();
   refreshMelody();
   renderChords();
+  renderDiagrams();
+  renderArrangement();
 }
 
 function renderChords() {
-  $('chords').innerHTML = progression().map((c, i) => `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${c}</span><span class="chordMeta">Bar ${i + 1} · root ${chrom[root[c]] || ''}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`).join('');
+  const shapes = shapeProgression();
+  $('chords').innerHTML = progression().map((c, i) => {
+    const shape = shapes[i];
+    const meta = shape === c
+      ? `Bar ${i + 1} · root ${prettyPc(root[c])}`
+      : `Bar ${i + 1} · shape ${prettyShape(shape)} · sounds ${pretty(c)}`;
+    return `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${pretty(c)}</span><span class="chordMeta">${meta}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`;
+  }).join('');
   $('chords').querySelectorAll('[data-chord]').forEach(b => b.onclick = () => selectChord(b.dataset.chord));
+}
+function prettyShape(chord) {
+  const song = currentSong();
+  return PJT.displayChord(chord, PJT.mod(song.tonicPc + state.offset - state.capo), song.mode);
 }
 
 function paintTransport() {
   const view = viewState();
   const chord = view.chord;
-  const rootName = chrom[root[chord]] || '';
-  const tones = (chordNotes[chord] || []).map(n => chrom[n]).join(' · ');
+  const chordLabel = pretty(chord);
+  const rootName = root[chord] == null ? '' : prettyPc(root[chord]);
+  const tones = (chordNotes[chord] || []).map(prettyPc).join(' · ');
   const counting = view.counting;
   $('nowChord').classList.toggle('count', !!counting);
   if (counting) {
@@ -403,20 +520,20 @@ function paintTransport() {
     setText('status', 'Count-in ' + counting);
   } else if (playing) {
     setText('nowKicker', selectedChord ? 'Holding' : 'Now playing');
-    setText('nowChord', chord);
+    setText('nowChord', chordLabel);
     setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
-    setText('nowNext', selectedChord ? 'Holding this chord until you resume the loop.' : 'Next ' + progression()[(view.bar + 1) % progression().length]);
-    setText('status', chord + ' · beat ' + (view.beat + 1));
+    setText('nowNext', selectedChord ? 'Holding this chord until you resume the loop.' : 'Next ' + pretty(progression()[(view.bar + 1) % progression().length]));
+    setText('status', chordLabel + ' · beat ' + (view.beat + 1));
   } else {
     setText('nowKicker', 'Ready');
-    setText('nowChord', chord);
+    setText('nowChord', chordLabel);
     setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
     setText('nowNext', 'Press play, then land on the green root at each change. Space also starts and stops.');
     setText('status', 'Ready');
   }
   setText('nowFeel', $('tempo').value + ' BPM · ' + styleLabel() + ' · ' + toneLabel());
   setText('selection', selectedChord
-    ? 'Locked on ' + selectedChord + '. Land on the green ' + rootName + '. Resume the loop when you want the changes back.'
+    ? 'Locked on ' + chordLabel + '. Land on the green ' + rootName + '. Resume the loop when you want the changes back.'
     : 'Following the loop. The lit chord is the one you hear.');
   $('resume').disabled = !selectedChord;
   $('bm').classList.toggle('active', selectedChord === mediantChord());
@@ -432,7 +549,12 @@ function paintTransport() {
     b.setAttribute('aria-pressed', String(selected));
     b.querySelectorAll('.pips i').forEach((dot, i) => dot.classList.toggle('on', on && view.beat === i));
   });
-  if (root[chord] !== undefined) setText('tip', 'Current chord: ' + chord + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
+  document.querySelectorAll('#diagrams .diagram').forEach((fig, i) => {
+    const on = playing && !counting && !selectedChord && i === view.bar;
+    fig.classList.toggle('on', on);
+    fig.classList.toggle('selected', selectedChord === progression()[i]);
+  });
+  if (root[chord] !== undefined) setText('tip', 'Current chord: ' + chordLabel + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
   if (chord !== lastPainted && root[chord] !== undefined) {
     if (lastPainted) leadPosition = null;
     lastPainted = chord;
@@ -467,7 +589,7 @@ function fingerFor(f, s) {
 function displayLabel(n, f, s) {
   const v = $('fingerDisplay').value;
   const finger = fingerFor(f, s);
-  return v === 'fingers' ? finger : v === 'both' ? chrom[n] + '/' + finger : chrom[n];
+  return v === 'fingers' ? finger : v === 'both' ? prettyPc(n) + '/' + finger : prettyPc(n);
 }
 function dotColor(n, chord) {
   if (!chord || root[chord] === undefined) return null;
@@ -483,9 +605,14 @@ function dotColor(n, chord) {
 function neck() {
   const chord = active();
   const max = +$('range').value;
-  const w = 56 + max * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
+  const capoOn = $('capoOnLead').checked && state.capo > 0;
+  const capo = state.capo;
+  const w = 56 + max * 46, h = capoOn ? 252 : 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   svg.style.minWidth = max === 24 ? '1200px' : '730px';
+  svg.setAttribute('aria-label', capoOn
+    ? 'Sounding-key fretboard with the capo staying on fret ' + capo + '. Top numbers are physical frets from the nut. Lower numbers are relative to the capo. Frets behind the capo are unavailable.'
+    : 'Sounding-key fretboard. Fret numbers are physical frets from the nut. This lead view assumes the capo is off.');
   svg.innerHTML = '';
   function el(tag, attrs, text) {
     const x = document.createElementNS(ns, tag);
@@ -497,7 +624,8 @@ function neck() {
   el('rect', {x: 54, y: 26, width: max * 46, height: 174, fill: '#b58a56', rx: 4});
   for (let f = 0; f <= max; f++) {
     if (f) el('rect', {x: 54 + (f - 1) * 46, y: 26, width: 2.5, height: 174, fill: '#d8e0e7'});
-    el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+    el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: capoOn && f < capo ? '#64748b' : 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+    if (capoOn && f >= capo) el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 220, fill: '#fde68a', 'font-size': 11, 'text-anchor': 'middle'}, 'r' + (f - capo));
     const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
     if (inlays.includes(f) && f <= max) el('circle', {cx: 54 + (f - .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
     if ((f === 12 || f === 24) && f <= max) {
@@ -510,18 +638,40 @@ function neck() {
     el('line', {x1: 54, y1: y, x2: 54 + max * 46, y2: y, stroke: '#edf1f5', 'stroke-width': 1 + s * .3});
     el('text', {x: 10, y: y + 4, fill: 'white', 'font-size': 13}, ['e', 'B', 'G', 'D', 'A', 'E'][s]);
     for (let f = 0; f <= max; f++) {
+      const map = PJT.leadFretMap(f, capo, capoOn);
+      if (!map.available) continue;
       const n = (tuning[s] + f) % 12;
       let color = dotColor(n, chord);
       const isLead = leadPosition && leadPosition.s === s && leadPosition.f === f && filterAllows(n);
       if (color || isLead) {
         if (isLead) color = '#fbbf24';
         const x = f ? 54 + (f - .5) * 46 : 38;
-        el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : '#e8f4ff', 'stroke-width': isLead ? 3 : 1});
+        const dot = el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : '#e8f4ff', 'stroke-width': isLead ? 3 : 1});
+        if (map.openByCapo) dot.setAttribute('stroke-dasharray', '3 2');
         if ($('names').checked) el('text', {x, y: y + 4, fill: 'white', 'font-size': 11, 'font-weight': 'bold', 'text-anchor': 'middle'}, displayLabel(n, f, s));
       }
     }
   }
   applyPracticeOverlay(svg, ns);
+  if (capoOn && capo <= max) {
+    const cover = document.createElementNS(ns, 'rect');
+    cover.setAttribute('x', 54);
+    cover.setAttribute('y', 26);
+    cover.setAttribute('width', Math.max(0, (capo - 1) * 46));
+    cover.setAttribute('height', 174);
+    cover.setAttribute('fill', '#0b1220');
+    cover.setAttribute('opacity', '.55');
+    svg.append(cover);
+    const bar = document.createElementNS(ns, 'rect');
+    bar.setAttribute('x', 54 + capo * 46 - 4);
+    bar.setAttribute('y', 22);
+    bar.setAttribute('width', 7);
+    bar.setAttribute('height', 182);
+    bar.setAttribute('rx', 2);
+    bar.setAttribute('fill', '#f8fafc');
+    svg.append(bar);
+    el('text', {x: 54 + capo * 46, y: 206, fill: '#f8fafc', 'font-size': 11, 'font-weight': '700', 'text-anchor': 'middle'}, 'CAPO');
+  }
 }
 
 function handBase(pos) {
@@ -554,6 +704,7 @@ function applyPracticeOverlay(svg, ns) {
     for (let s = 0; s < 6; s++) for (let i = 0; i < pos[s].length; i++) {
       const f = pos[s][i], n = (tuning[s] + f) % 12;
       if (!allowed.includes(n) || f > +$('range').value || f < 0) continue;
+      if ($('capoOnLead').checked && state.capo > 0 && f < state.capo) continue;
       const color = dotColor(n, chord) || '#347cdb';
       const x = f ? 54 + (f - .5) * 46 : 38, y = 39 + s * 29;
       const c = document.createElementNS(ns, 'circle');
@@ -611,14 +762,15 @@ function refreshMelody() {
   manualIndex = 0;
   leadPosition = null;
 }
-function noteLabel(pos) { return chrom[(tuning[pos[0]] + pos[1]) % 12]; }
+function noteLabel(pos) { return prettyPc((tuning[pos[0]] + pos[1]) % 12); }
 function showLead(c, index) {
   const pattern = leadPatterns[c];
   if (!pattern) return;
   const pos = pattern[index % 8];
   if (!filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) return;
   leadPosition = {s: pos[0], f: pos[1]};
-  setText('leadReadout', `${c} chord · note ${index % 8 + 1}/8: ${noteLabel(pos)} — ${['high e','B','G','D','A','low E'][pos[0]]} string, fret ${pos[1]}`);
+  const capoNote = $('capoOnLead').checked && state.capo > 0 ? ` · physical fret ${pos[1]}` + (pos[1] >= state.capo ? `, relative ${pos[1] - state.capo}` : ' · unavailable behind the capo') : ` · physical fret ${pos[1]}`;
+  setText('leadReadout', `${pretty(c)} chord · note ${index % 8 + 1}/8: ${noteLabel(pos)} — ${['high e','B','G','D','A','low E'][pos[0]]} string${capoNote}`);
   drawLeadSteps(index % 8);
   neck();
 }
@@ -823,13 +975,7 @@ function guitarString(freq, at, velocity = .6, opts = {}) {
   pick.start(at); pick.stop(at + 0.04);
 }
 function guitarMidi(c, power) {
-  const p = chordParts(c);
-  let rootMidi = 48 + p.pc;
-  while (rootMidi < 52) rootMidi += 12;
-  while (rootMidi > 63) rootMidi -= 12;
-  if (power) return [rootMidi, rootMidi + 7, rootMidi + 12];
-  const third = p.minor ? 3 : 4;
-  return [rootMidi, rootMidi + 7, rootMidi + 12, rootMidi + 12 + third, rootMidi + 19];
+  return PJT.guitarMidi(c, power);
 }
 function strumTimes(count, span, up) {
   const out = [];
@@ -974,10 +1120,12 @@ function schedule(b, at) {
   if (guided) leadBeat(c, within, at, sec);
   if ($('click').checked) tick(at);
 }
+let beatSeconds = 0;
 function advance() {
   beat++;
   if (beat >= 4) { beat = 0; bar = (bar + 1) % progression().length; }
-  nextTime += 60 / (+$('tempo').value);
+  beatSeconds = 60 / (+$('tempo').value);
+  nextTime += beatSeconds;
 }
 function scheduler() {
   if (!playing || !ctx) return;
@@ -1003,34 +1151,192 @@ function scheduler() {
 function resetGuitar() {
   ampInput = null; ampTone = null; guitarBus = null; lastChord = null; noiseBuffer = null;
 }
-$('play').onclick = async () => {
-  if (playing) return;
-  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-  await ctx.resume();
-  master = ctx.createGain();
-  master.gain.value = .65;
-  master.connect(ctx.destination);
-  resetGuitar();
-  playing = true;
-  beat = 0; bar = 0; armed = false;
-  const sec = 60 / (+$('tempo').value);
-  nextTime = ctx.currentTime + ($('countIn').checked ? 4 * sec : .06);
-  if ($('countIn').checked) {
-    countUntil = nextTime; countStep = sec;
-    for (let i = 0; i < 4; i++) tick(ctx.currentTime + .04 + i * sec);
-  } else countUntil = 0;
-  scheduler();
-  timer = setInterval(scheduler, 45);
-  paintTransport();
-};
-$('stop').onclick = () => {
-  playing = false; guided = false; armed = false; countUntil = 0;
-  leadTimers.forEach(clearTimeout); leadTimers = [];
-  clearInterval(timer); timer = null;
-  if (master && ctx) master.gain.setTargetAtTime(.0001, ctx.currentTime, .035);
+function hardStopAudio() {
+  transportGen++;
+  playing = false;
+  armed = false;
+  countUntil = 0;
+  starting = false;
+  leadTimers.forEach(clearTimeout);
+  leadTimers = [];
+  clearInterval(timer);
+  timer = null;
+  if (master && ctx) {
+    const old = master;
+    try {
+      old.gain.cancelScheduledValues(ctx.currentTime);
+      old.gain.setValueAtTime(Math.max(0.0001, old.gain.value || 0.0001), ctx.currentTime);
+      old.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.03);
+    } catch (e) {}
+    setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 120);
+  }
   master = null;
   resetGuitar();
-  beat = 0; bar = 0; leadPosition = null; lastPainted = '';
+  beat = 0;
+  bar = 0;
+  leadPosition = null;
+  lastPainted = '';
+}
+async function startPlayback(opts = {}) {
+  if (playing || starting) return;
+  starting = true;
+  const gen = transportGen;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    await ctx.resume();
+    if (gen !== transportGen || playing) return;
+    master = ctx.createGain();
+    master.gain.value = .65;
+    master.connect(ctx.destination);
+    resetGuitar();
+    playing = true;
+    beat = 0; bar = 0; armed = false;
+    const sec = 60 / (+$('tempo').value);
+    nextTime = ctx.currentTime + (opts.countIn ? 4 * sec : .06);
+    if (opts.countIn) {
+      countUntil = nextTime; countStep = sec;
+      for (let i = 0; i < 4; i++) tick(ctx.currentTime + .04 + i * sec);
+    } else countUntil = 0;
+    if (opts.guided) {
+      guided = true;
+      $('autoLead').checked = true;
+      $('demo').textContent = '✓ Guided melody on';
+    }
+    scheduler();
+    timer = setInterval(scheduler, 45);
+    paintTransport();
+  } catch (e) {
+    playing = false;
+    clearInterval(timer);
+    timer = null;
+    setText('status', 'Audio error: ' + e.message);
+    $('play').disabled = false;
+    $('play').textContent = '▶ Play backing track';
+  } finally {
+    if (gen === transportGen) starting = false;
+  }
+}
+function finishArrangementUi() {
+  labChord = progression()[0];
+  labSequence = [];
+  labIndex = 0;
+  manualIndex = 0;
+  refreshHarmony();
+  showBoxes();
+  labChordButtons();
+  paintTransport();
+  neck();
+  drawLeadSteps();
+}
+async function commitArrangement(result) {
+  if (!result || result.error) {
+    if (result && result.error) setText('boundaryHint', result.error);
+    syncArrangementControls();
+    return;
+  }
+  const resume = playing || starting;
+  const resumeGuided = guided;
+  hardStopAudio();
+  state = result.state;
+  boundaryMessage = result.boundary || '';
+  if (result.boundary) boundaryMessage += ' Alternate shapes: ' + PJT.describeArrangement(currentSong(), state).shapeNames.join(' · ') + '.';
+  selectedChord = null;
+  labStop();
+  finishArrangementUi();
+  if (resume) await startPlayback({guided: resumeGuided, countIn: false});
+  else {
+    guided = false;
+    $('demo').textContent = '▶ Start guided melody';
+  }
+}
+function syncArrangementControls() {
+  uiLock = true;
+  $('capo').value = String(state.capo);
+  $('pitchOffset').value = String(state.offset);
+  $('capoMode').value = state.mode;
+  $('arrangePreset').value = state.preset === 'easy' || state.preset === 'original' ? state.preset : 'custom';
+  $('restoreArrangement').disabled = !PJT.loadArrangement(safeStorage(), currentSong().id);
+  uiLock = false;
+}
+function renderArrangement() {
+  const view = PJT.describeArrangement(currentSong(), state);
+  setText('shapeKey', 'Shape key ' + view.shapeKey);
+  setText('capoReadout', 'Capo ' + state.capo);
+  setText('soundingKey', 'Sounding key ' + view.soundingKey);
+  setText('offsetReadout', 'Offset from original: ' + state.offset);
+  setText('shapeChordList', 'Shapes ' + view.shapeNames.join(' '));
+  setText('soundingChordList', 'Sounds ' + view.soundingNames.join(' '));
+  setText('boundaryHint', boundaryMessage);
+  const box = PJT.boxNoteReport(0, keyShift, {octave: '0', range: '12'});
+  const names = PJT.pentatonic(keyShift).map(prettyPc).join(' ');
+  const capoOn = $('capoOnLead').checked && state.capo > 0;
+  const label = $('fretLabel');
+  label.dataset.box1Low = String(box.low);
+  label.dataset.box1High = String(box.high);
+  label.dataset.pcs = PJT.pentatonic(keyShift).join(',');
+  setText('fretLabel', capoOn
+    ? 'Capo stays on fret ' + state.capo + '. Top numbers are physical frets from the nut. Lower numbers are relative to the capo. Frets behind the capo are unavailable. Box 1 physical frets ' + box.low + '–' + box.high + '. Sounding pentatonic ' + names + '.'
+    : 'Physical frets count from the nut. This lead view assumes the capo is off. Box 1 physical frets ' + box.low + '–' + box.high + '. Sounding pentatonic ' + names + '.');
+  syncArrangementControls();
+}
+function diagramSvg(diagram, aria) {
+  const frets = diagram.frets;
+  const played = frets.filter(fret => fret > 0);
+  const start = !played.length || Math.max(...played) <= 4 ? 1 : Math.min(...played);
+  const rows = 4;
+  const nut = start === 1;
+  const left = 18, top = 22, rowGap = 14, stringGap = 12;
+  const width = left + 5 * stringGap + 16;
+  const height = top + rows * rowGap + 8;
+  let body = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="' + aria + '">';
+  for (let s = 0; s < 6; s++) {
+    const x = left + s * stringGap;
+    body += '<line x1="' + x + '" y1="' + top + '" x2="' + x + '" y2="' + (top + rows * rowGap) + '" stroke="#edf1f5" stroke-width="1"/>';
+    const marker = diagram.labels[s] === 'x' ? '×' : diagram.labels[s] === 'o' ? '○' : '';
+    body += '<text x="' + x + '" y="14" fill="white" font-size="11" text-anchor="middle">' + marker + '</text>';
+  }
+  for (let row = 0; row <= rows; row++) {
+    const y = top + row * rowGap;
+    body += '<line x1="' + left + '" y1="' + y + '" x2="' + (left + 5 * stringGap) + '" y2="' + y + '" stroke="#d8e0e7" stroke-width="' + (row === 0 && nut ? 4 : 1) + '"/>';
+  }
+  if (!nut) body += '<text x="2" y="' + (top + 12) + '" fill="#fde68a" font-size="10">' + start + '</text>';
+  const minPlayed = played.length ? Math.min(...played) : 0;
+  frets.forEach((fret, string) => {
+    if (!fret) return;
+    const row = fret - start;
+    if (row < 0 || row >= rows) return;
+    const cx = left + string * stringGap;
+    const cy = top + row * rowGap + rowGap / 2;
+    body += '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#f8fafc"/>';
+  });
+  if (minPlayed > 0) {
+    const barre = frets.map((fret, index) => fret === minPlayed ? index : -1).filter(index => index >= 0);
+    if (barre.length >= 3) {
+      const y = top + (minPlayed - start) * rowGap + rowGap / 2;
+      body += '<line x1="' + (left + barre[0] * stringGap) + '" y1="' + y + '" x2="' + (left + barre[barre.length - 1] * stringGap) + '" y2="' + y + '" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>';
+    }
+  }
+  return body + '</svg>';
+}
+function renderDiagrams() {
+  const shapes = shapeProgression();
+  const sounds = progression();
+  $('diagrams').innerHTML = shapes.map((shape, index) => {
+    const shapeLabel = prettyShape(shape);
+    const soundLabel = pretty(sounds[index]);
+    const diagram = PJT.diagramFor(shape);
+    if (!diagram) {
+      return '<figure class="diagram"><figcaption>' + shapeLabel + '<span class="sounds">sounds ' + soundLabel + '</span></figcaption><p>No verified diagram for ' + shapeLabel + '.</p></figure>';
+    }
+    const spoken = diagram.labels.map(label => label === 'x' ? 'mute' : label === 'o' ? 'open' : 'fret ' + label).join(', ');
+    const aria = shapeLabel + ' shape, sounds ' + soundLabel + '. Low E to high e: ' + spoken + '.';
+    return '<figure class="diagram"><figcaption>' + shapeLabel + '<span class="sounds">sounds ' + soundLabel + '</span></figcaption>' + diagramSvg(diagram, aria) + '</figure>';
+  }).join('');
+}
+$('play').onclick = () => startPlayback({countIn: $('countIn').checked});
+$('stop').onclick = () => {
+  hardStopAudio();
+  guided = false;
   $('demo').textContent = '▶ Start guided melody';
   setText('leadReadout', 'Stopped. Press Play to start the track, or Start guided melody to follow along.');
   paintTransport();
@@ -1038,23 +1344,82 @@ $('stop').onclick = () => {
   drawLeadSteps();
 };
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
-$('progression').onchange = () => {
+$('progression').onchange = async () => {
+  const resume = playing || starting;
+  const resumeGuided = guided;
+  hardStopAudio();
+  selectedChord = null;
   labStop();
-  bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
-  labChord = progression()[0];
-  labSequence = []; labIndex = 0;
+  const saved = PJT.loadArrangement(safeStorage(), currentSong().id);
+  state = saved || PJT.originalState();
+  boundaryMessage = '';
   const songTempo = $('progression').selectedOptions[0].dataset.tempo;
   if (songTempo) {
     $('tempo').value = songTempo;
     setText('bpm', songTempo + ' BPM');
   }
-  refreshHarmony();
-  showBoxes();
-  labChordButtons();
-  paintTransport();
-  neck();
-  drawLeadSteps();
+  setText('saveState', saved ? 'Restored the saved vocal fit for this song.' : '');
+  finishArrangementUi();
+  if (resume) await startPlayback({guided: resumeGuided, countIn: false});
+  else {
+    guided = false;
+    $('demo').textContent = '▶ Start guided melody';
+  }
 };
+$('arrangePreset').onchange = () => {
+  if (uiLock) return;
+  const preset = $('arrangePreset').value;
+  if (preset === 'custom') return;
+  boundaryMessage = '';
+  commitArrangement({state: PJT.applyPreset(currentSong(), preset)});
+};
+$('capo').onchange = () => { if (!uiLock) commitArrangement(PJT.applyCapo(state, Number($('capo').value))); };
+$('pitchOffset').onchange = () => {
+  if (uiLock) return;
+  const text = $('pitchOffset').value.trim();
+  if (!/^-?\d+$/.test(text)) {
+    setText('boundaryHint', 'Transpose must be a whole number of semitones, and it can be negative.');
+    syncArrangementControls();
+    return;
+  }
+  commitArrangement(PJT.applyOffset(state, Number(text)));
+};
+$('capoMode').onchange = () => { if (!uiLock) commitArrangement(PJT.applyMode(state, $('capoMode').value)); };
+$('resetArrangement').onclick = () => {
+  boundaryMessage = '';
+  setText('saveState', 'Back to the original key, with no capo. A saved vocal fit is still on this device.');
+  commitArrangement({state: PJT.originalState()});
+};
+$('tooHigh').onclick = () => commitArrangement(PJT.nudgeVocal(state, -1));
+$('tooLow').onclick = () => commitArrangement(PJT.nudgeVocal(state, 1));
+$('justRight').onclick = () => {
+  try {
+    PJT.saveArrangement(safeStorage(), currentSong().id, state);
+    setText('saveState', 'Saved for this song on this device. Sing the highest and lowest passages again if you change it. Reset original returns to the recorded key. Restore saved brings this fit back.');
+    syncArrangementControls();
+  } catch (e) {
+    setText('saveState', 'This browser did not store the arrangement.');
+  }
+};
+$('restoreArrangement').onclick = () => {
+  const saved = PJT.loadArrangement(safeStorage(), currentSong().id);
+  if (!saved) {
+    setText('saveState', 'No saved vocal fit for this song yet.');
+    return;
+  }
+  boundaryMessage = '';
+  setText('saveState', 'Restored the saved vocal fit for this song.');
+  commitArrangement({state: saved});
+};
+$('capoOnLead').onchange = () => { neck(); renderArrangement(); };
+document.querySelectorAll('.helpBtn').forEach(button => {
+  button.onclick = () => {
+    const panel = $(button.getAttribute('aria-controls'));
+    const willOpen = panel.hidden;
+    panel.hidden = !willOpen;
+    button.setAttribute('aria-expanded', String(willOpen));
+  };
+});
 $('resume').onclick = () => { selectedChord = null; manualIndex = 0; lastPainted = ''; paintTransport(); neck(); drawLeadSteps(); };
 $('bm').onclick = () => selectChord(mediantChord());
 $('demo').onclick = async () => {
@@ -1108,12 +1473,12 @@ document.addEventListener('keydown', e => {
 
 function labChordButtons() {
   const list = [...new Set([...progression(), mediantChord()])];
-  $('labChords').innerHTML = list.map(c => `<button type="button" class="practiceBtn ${labChord === c ? 'active' : ''}" data-lab="${c}">${c}</button>`).join('');
+  $('labChords').innerHTML = list.map(c => `<button type="button" class="practiceBtn ${labChord === c ? 'active' : ''}" data-lab="${c}">${pretty(c)}</button>`).join('');
   document.querySelectorAll('[data-lab]').forEach(b => b.onclick = () => {
     labChord = b.dataset.lab;
     labIndex = 0; labSequence = [];
     selectChord(labChord);
-    $('labReadout').textContent = `${labChord}: ${chordNotes[labChord].map(n => chrom[n]).join(' · ')}. Ready to climb.`;
+    $('labReadout').textContent = `${pretty(labChord)}: ${chordNotes[labChord].map(prettyPc).join(' · ')}. Ready to climb.`;
   });
 }
 function filterAllows(n, c = active()) {
@@ -1138,10 +1503,10 @@ function applyFilter(v, fromUser) {
     b.setAttribute('aria-pressed', String(on));
   });
   const descriptions = {
-    pent: 'Pentatonic in blue: ' + pent.map(n => chrom[n]).join(' · ') + '. The current chord root stays green so you can land on it, even when that root is outside the five notes.',
+    pent: 'Pentatonic in blue: ' + pent.map(prettyPc).join(' · ') + '. The current chord root stays green so you can land on it, even when that root is outside the five notes.',
     roots: 'Chord roots only. Green dots are the notes to land on.',
-    extras: 'Other chord tones only: the third and fifth, without the root.',
-    arp: 'Chord tones only: root, third, and fifth. Use this to practice the arpeggio.',
+    extras: 'Other chord tones only: every chord tone except the root. Dominant 7 chords include the seventh.',
+    arp: 'Chord tones only. Dominant 7 chords include the minor seventh. Use this to practice the arpeggio.',
     all: 'All notes: blue pentatonic, green root, amber other chord tones.'
   };
   $('filterHelp').textContent = descriptions[v];
@@ -1155,6 +1520,7 @@ function labBuild() {
   const allowed = labAllowed(), a = [];
   boxPositions().forEach((frets, s) => frets.forEach((f, i) => {
     const n = (tuning[s] + f) % 12;
+    if ($('capoOnLead').checked && state.capo > 0 && f < state.capo) return;
     if (allowed.includes(n)) a.push({s, f, n, midi: [64, 59, 55, 50, 45, 40][s] + f, finger: boxFinger(selectedBox, s, i)});
   }));
   a.sort((x, y) => x.midi - y.midi || y.s - x.s);
@@ -1162,14 +1528,17 @@ function labBuild() {
   return dir === 'down' ? a.reverse() : dir === 'up' ? a : a.concat(a.slice(0, -1).reverse());
 }
 function coachInstruction(p, previous) {
-  const base = handBase(boxPositions()), f = p.f, name = chrom[p.n], finger = p.finger;
+  const base = handBase(boxPositions()), f = p.f, name = prettyPc(p.n), finger = p.finger;
+  const capoOn = $('capoOnLead').checked && state.capo > 0;
+  if (capoOn && f < state.capo) return name + ' at physical fret ' + f + ' is unavailable behind the capo.';
+  const where = capoOn ? 'physical fret ' + f + ' (relative ' + (f - state.capo) + ')' : 'fret ' + f;
   if (f === 0) return 'Open string: play ' + name + ' without pressing a fret. Keep your fretting hand relaxed near the home position.';
   let shift = f < base
-    ? `Move your hand back one fret for ${name} at fret ${f}; use finger ${finger}. Return to the home position comfortably.`
+    ? 'Move your hand back one fret for ' + name + ' at ' + where + '; use finger ' + finger + '. Return to the home position comfortably.'
     : f > base + 3
-      ? `Shift forward to reach ${name} at fret ${f}; don't force a stretch.`
-      : `Stay relaxed in your ${base}–${base + 3} home position. Finger ${finger} plays ${name} at fret ${f}.`;
-  if ($('handMode').value === 'fluid' && previous && Math.abs(previous.f - f) >= 3) shift = `Position change: release pressure, slide/shift smoothly from fret ${previous.f} toward fret ${f}. ` + shift;
+      ? 'Shift forward to reach ' + name + ' at ' + where + '; don\'t force a stretch.'
+      : 'Stay relaxed in your ' + base + '–' + (base + 3) + ' home position. Finger ' + finger + ' plays ' + name + ' at ' + where + '.';
+  if ($('handMode').value === 'fluid' && previous && Math.abs(previous.f - f) >= 3) shift = 'Position change: release pressure, slide/shift smoothly from fret ' + previous.f + ' toward fret ' + f + '. ' + shift;
   return shift;
 }
 async function labAdvance() {
@@ -1179,7 +1548,8 @@ async function labAdvance() {
   if (!p) return;
   neck();
   $('handInstruction').textContent = $('handCoach').checked ? coachInstruction(p, previous) : 'Hand Position Coach is off.';
-  $('labReadout').textContent = `${labChord} · ${chrom[p.n]} · ${['high E','B','G','D','A','low E'][p.s]} string · fret ${p.f} · finger ${p.finger} · ${labIndex}/${labSequence.length}`;
+  const relative = $('capoOnLead').checked && state.capo > 0 && p.f >= state.capo ? ' · relative ' + (p.f - state.capo) : '';
+  $('labReadout').textContent = `${pretty(labChord)} · ${prettyPc(p.n)} · ${['high E','B','G','D','A','low E'][p.s]} string · physical fret ${p.f}${relative} · finger ${p.finger} · ${labIndex}/${labSequence.length}`;
   if ($('labAudio').checked) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
@@ -1219,13 +1589,7 @@ $('names').onchange = neck;
 $('fingerDisplay').onchange = neck;
 
 function boxPositions() {
-  let shape = boxShapes[selectedBox].map(a => a.map(f => f + keyShift));
-  if (selectedBox === 0 && $('boxOctave').value === '12') return shape;
-  let min = Math.min(...shape.flat());
-  while (min >= 12) { shape = shape.map(a => a.map(f => f - 12)); min -= 12; }
-  while (min < 0) { shape = shape.map(a => a.map(f => f + 12)); min += 12; }
-  if ($('range').value === '24' && selectedBox !== 0) shape = shape.map(a => a.map(f => f + 12));
-  return shape;
+  return PJT.boxPositions(selectedBox, keyShift, {octave: $('boxOctave').value, range: $('range').value});
 }
 function boxFinger(b, s, i) {
   const p = boxPositions()[s], f = p[i];
@@ -1245,9 +1609,13 @@ function showBoxes() {
     showBoxes();
     neck();
   });
-  const p = boxPositions();
-  const low = Math.min(...p.flat()), high = Math.max(...p.flat());
-  $('boxGuide').textContent = `Box ${selectedBox + 1}: frets ${low}–${high} · two notes per string · 1=index, 3=ring, 4=pinky. Play low E → high E → low E. ${selectedBox === 2 ? 'The G-string low note falls one fret behind the typical hand area; move your index comfortably.' : ''}`;
+  const report = PJT.boxNoteReport(selectedBox, keyShift, {octave: $('boxOctave').value, range: $('range').value});
+  const guide = $('boxGuide');
+  guide.dataset.low = String(report.low);
+  guide.dataset.high = String(report.high);
+  guide.dataset.pcs = report.pcs.join(',');
+  const names = PJT.pentatonic(keyShift).map(prettyPc).join(' ');
+  guide.textContent = `Box ${selectedBox + 1}: physical frets ${report.low}–${report.high} · ${names} · two notes per string · 1=index, 3=ring, 4=pinky. Fret numbers count from the nut. Play low E → high E → low E. ${selectedBox === 2 ? 'The G-string low note falls one fret behind the typical hand area; move your index comfortably.' : ''}`;
 }
 $('boxOctave').onchange = () => {
   if ($('boxOctave').value === '12') $('range').value = '24';
@@ -1266,6 +1634,8 @@ $('handTempo').oninput = () => {
   if (labRunning) { labStop(); $('labPlay').click(); }
 };
 
+const savedInitial = PJT.loadArrangement(safeStorage(), currentSong().id);
+if (savedInitial) state = savedInitial;
 refreshHarmony();
 showBoxes();
 labChordButtons();
@@ -1273,6 +1643,14 @@ applyFilter('pent');
 paintTransport();
 neck();
 drawLeadSteps();
+window.jamTrainer = {
+  getState: () => ({capo: state.capo, offset: state.offset, mode: state.mode, preset: state.preset}),
+  soundingChords: () => progression().slice(),
+  shapeChords: () => shapeProgression().slice(),
+  transport: () => ({playing, beat, bar, selectedChord, hasTimer: !!timer, leadTimers: leadTimers.length, guided, gen: transportGen, nextTime, tempo: +$('tempo').value, beatSeconds}),
+  guitarMidi: (chord, power) => guitarMidi(chord, power),
+  theory: PJT
+};
 </script>
 </body>
 </html>
