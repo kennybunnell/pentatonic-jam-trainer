@@ -115,6 +115,7 @@ small,.hint{color:#b9c6d8}
             <option value="D,A,Bm,G" data-key="D">Bryan Adams · Summer of '69 — D major (practice loop)</option>
             <option value="Em,C,D,Em" data-key="G">Bon Jovi · Livin' on a Prayer — E minor (practice loop)</option>
             <option value="G,D,C,G" data-key="G">Eagles · Take It Easy — G major (practice loop)</option>
+            <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tempo="74">Eagles · Hotel California — B minor (practice loop)</option>
             <option value="D,C,G,D" data-key="G">Boston · More Than a Feeling — G major (practice loop)</option>
             <option value="C,G,Am,F" data-key="C">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
             <option value="B,G#m,E,F#" data-key="B">Journey · Faithfully — B major (practice loop)</option>
@@ -1042,6 +1043,11 @@ $('progression').onchange = () => {
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
   labChord = progression()[0];
   labSequence = []; labIndex = 0;
+  const songTempo = $('progression').selectedOptions[0].dataset.tempo;
+  if (songTempo) {
+    $('tempo').value = songTempo;
+    setText('bpm', songTempo + ' BPM');
+  }
   refreshHarmony();
   showBoxes();
   labChordButtons();
