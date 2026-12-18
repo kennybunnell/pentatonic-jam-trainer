@@ -1,0 +1,379 @@
+import puppeteer from 'puppeteer-core';
+
+const base = process.env.PRACTICE_URL || 'http://127.0.0.1:8765/';
+const shots = process.env.SHOT_DIR || '/opt/cursor/artifacts';
+const errors = [];
+
+function assert(cond, message) {
+  if (!cond) throw new Error(message);
+}
+
+async function selectByLabel(page, label) {
+  const ok = await page.evaluate(text => {
+    const select = document.getElementById('progression');
+    const option = [...select.options].find(item => item.textContent === text);
+    if (!option) return false;
+    option.selected = true;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }, label);
+  assert(ok, 'missing option ' + label);
+}
+
+async function selectBySong(page, song) {
+  const ok = await page.evaluate(songId => {
+    const select = document.getElementById('progression');
+    const option = [...select.options].find(item => item.dataset.song === songId);
+    if (!option) return false;
+    option.selected = true;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }, song);
+  assert(ok, 'missing song ' + song);
+}
+
+async function state(page) {
+  return page.evaluate(() => {
+    const select = document.getElementById('progression');
+    const opt = select.selectedOptions[0];
+    const on = document.querySelector('#chords .chord.on');
+    const notes = [...document.querySelectorAll('#neck text')].filter(node => node.getAttribute('font-weight') === 'bold').map(node => {
+      const x = +node.getAttribute('x');
+      const y = +node.getAttribute('y');
+      const fret = x <= 40 ? 0 : Math.round((x - 54) / 46 + 0.5);
+      const stringIndex = Math.round((y - 43) / 29);
+      const circle = [...document.querySelectorAll('#neck circle')].find(item => {
+        return Math.abs(+item.getAttribute('cx') - x) < 1.5 && Math.abs(+item.getAttribute('cy') - (y - 4)) < 1.5 && +item.getAttribute('r') > 10;
+      });
+      return { name: node.textContent, fret, stringIndex, fill: circle ? circle.getAttribute('fill') : '' };
+    });
+    const frets = [...document.querySelectorAll('#neck text')].filter(node => node.getAttribute('y') === '17').map(node => node.textContent);
+    return {
+      label: opt.textContent,
+      song: opt.dataset.song || '',
+      key: opt.dataset.key || '',
+      tempoData: opt.dataset.tempo || '',
+      tonic: opt.dataset.tonic || '',
+      mode: opt.dataset.mode || '',
+      chords: [...document.querySelectorAll('#chords .chord')].map(button => button.dataset.chord),
+      bpm: document.getElementById('tempo').value,
+      range: document.getElementById('range').value,
+      filter: document.querySelector('[data-filter].active')?.dataset.filter || '',
+      style: document.getElementById('style').value,
+      tone: document.getElementById('guitarTone').value,
+      drums: document.getElementById('drumGroove').value,
+      keyReadout: document.getElementById('keyReadout').textContent,
+      status: document.getElementById('status').textContent,
+      now: document.getElementById('nowChord').textContent,
+      preset: document.getElementById('openPosition').getAttribute('aria-pressed'),
+      disclaimer: document.getElementById('songDisclaimer').hidden ? '' : document.getElementById('songDisclaimer').textContent,
+      demoDisabled: document.getElementById('demo').disabled,
+      lead: document.getElementById('leadReadout').textContent,
+      tip: document.getElementById('tip').textContent,
+      playDisabled: document.getElementById('play').disabled,
+      boxes: [...document.querySelectorAll('[data-box]')].map(button => ({
+        box: button.dataset.box,
+        pressed: button.getAttribute('aria-pressed'),
+        disabled: button.disabled
+      })),
+      notes,
+      frets,
+      audio: window.__ctx ? window.__ctx.currentTime : 0,
+      audioState: window.__ctx ? window.__ctx.state : '',
+      osc: window.__osc || 0,
+      intervals: window.__intervals ? window.__intervals.size : 0
+    };
+  });
+}
+
+function namesOn(notes, stringIndex) {
+  return notes.filter(note => note.stringIndex === stringIndex).sort((a, b) => a.fret - b.fret).map(note => [note.fret, note.name, note.fill]);
+}
+
+async function installProbes(page) {
+  await page.evaluate(() => {
+    window.__intervals = new Set();
+    window.__osc = 0;
+    const set = window.setInterval.bind(window);
+    const clear = window.clearInterval.bind(window);
+    window.setInterval = (fn, ms, ...args) => {
+      const id = set(fn, ms, ...args);
+      window.__intervals.add(id);
+      return id;
+    };
+    window.clearInterval = id => {
+      window.__intervals.delete(id);
+      return clear(id);
+    };
+    const Orig = window.AudioContext || window.webkitAudioContext;
+    function WrappedContext(...args) {
+      const ctx = new Orig(...args);
+      window.__ctx = ctx;
+      return ctx;
+    }
+    WrappedContext.prototype = Orig.prototype;
+    window.AudioContext = WrappedContext;
+    window.webkitAudioContext = WrappedContext;
+    const origOsc = Orig.prototype.createOscillator;
+    Orig.prototype.createOscillator = function () {
+      window.__osc += 1;
+      return origOsc.apply(this, arguments);
+    };
+  });
+}
+
+async function waitFor(page, predicate, timeout, label) {
+  const start = Date.now();
+  const samples = [];
+  while (Date.now() - start < timeout) {
+    const snap = await state(page);
+    samples.push({ status: snap.status, now: snap.now, audio: snap.audio, osc: snap.osc, intervals: snap.intervals, tip: snap.tip });
+    if (predicate(snap, samples)) return snap;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  throw new Error(label + ' timed out. Last samples: ' + JSON.stringify(samples.slice(-6)));
+}
+
+async function stopIfPlaying(page) {
+  const playing = await page.$eval('#play', button => button.disabled);
+  if (playing) {
+    await page.click('#stop');
+    await waitFor(page, snap => snap.status === 'Ready' && snap.intervals === 0, 3000, 'stop');
+  }
+}
+
+const browser = await puppeteer.launch({
+  executablePath: '/usr/bin/google-chrome',
+  headless: true,
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--autoplay-policy=no-user-gesture-required']
+});
+
+try {
+  const page = await browser.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('response', response => {
+    const url = response.url();
+    if (response.status() >= 400 && !url.endsWith('/favicon.ico')) errors.push(response.status() + ' ' + url);
+  });
+  await page.setViewport({ width: 1280, height: 900 });
+  await page.goto(base, { waitUntil: 'networkidle0' });
+  await installProbes(page);
+
+  const initial = await state(page);
+  assert(initial.label.startsWith('Classic rock'), 'default song changed: ' + initial.label);
+  assert(initial.range === '12', 'default range changed');
+  assert(initial.filter === 'pent', 'default filter changed');
+  assert(initial.preset === 'false', 'preset should start off');
+  assert(initial.status === 'Ready', 'page autoplayed');
+  assert(initial.playDisabled === false, 'play button started disabled');
+
+  await page.click('[data-box="2"]');
+  let boxes = await state(page);
+  assert(boxes.boxes.find(box => box.box === '2').pressed === 'true', 'box 3 did not stay selected');
+
+  await selectBySong(page, 'leaving-on-a-jet-plane-c');
+  let jet = await state(page);
+  assert(jet.chords.join(' ') === 'C F C G', 'jet plane chords ' + jet.chords.join(' '));
+  assert(jet.key === 'C' && jet.tonic === 'C' && jet.mode === 'major', 'jet plane key metadata');
+  assert(jet.bpm === '72', 'jet plane tempo ' + jet.bpm);
+  assert(jet.keyReadout === 'C major / A minor', jet.keyReadout);
+  assert(jet.range === '5' && jet.filter === 'major', 'preset did not set range and scale');
+  assert(jet.style === 'arpeggio' && jet.tone === 'acoustic' && jet.drums === 'ballad', 'preset sound settings');
+  assert(jet.preset === 'true', 'preset button off');
+  assert(jet.disclaimer.includes('simplified harmonic exercise'), jet.disclaimer);
+  assert(jet.status === 'Ready' && jet.playDisabled === false, 'selecting a loop started playback');
+  assert(jet.demoDisabled === true, 'guided melody stayed available above fret 5');
+  assert(jet.lead.includes('not played'), jet.lead);
+  assert(jet.tip.includes('Hold a C chord') && jet.tip.includes('x32010'), jet.tip);
+  assert(jet.boxes.find(box => box.box === '2').pressed === 'true', 'preset changed the selected pentatonic box');
+  assert(jet.boxes.every(box => box.disabled), 'pentatonic boxes stayed clickable during open position');
+  assert(jet.frets.join(',') === '0,1,2,3,4,5', 'fret labels ' + jet.frets.join(','));
+  assert(jet.notes.every(note => note.fret >= 0 && note.fret <= 5), 'a note was drawn outside 0–5');
+  assert(jet.notes.every(note => 'CDEFGAB'.includes(note.name)), 'chromatic note drawn: ' + jet.notes.map(note => note.name).join(' '));
+  assert(JSON.stringify(namesOn(jet.notes, 0).map(note => [note[0], note[1]])) === JSON.stringify([[0, 'E'], [1, 'F'], [3, 'G'], [5, 'A']]), JSON.stringify(namesOn(jet.notes, 0)));
+  assert(JSON.stringify(namesOn(jet.notes, 1).map(note => [note[0], note[1]])) === JSON.stringify([[0, 'B'], [1, 'C'], [3, 'D'], [5, 'E']]), JSON.stringify(namesOn(jet.notes, 1)));
+  assert(JSON.stringify(namesOn(jet.notes, 2).map(note => [note[0], note[1]])) === JSON.stringify([[0, 'G'], [2, 'A'], [4, 'B'], [5, 'C']]), JSON.stringify(namesOn(jet.notes, 2)));
+  const cRoot = jet.notes.find(note => note.stringIndex === 1 && note.fret === 1);
+  const cThird = jet.notes.find(note => note.stringIndex === 0 && note.fret === 0);
+  const cBlue = jet.notes.find(note => note.stringIndex === 0 && note.fret === 1);
+  assert(cRoot.fill === '#15a56e' && cThird.fill === '#d99a31' && cBlue.fill === '#347cdb', JSON.stringify({ cRoot, cThird, cBlue }));
+
+  await page.screenshot({ path: shots + '/fingerstyle-desktop.png', fullPage: true });
+
+  await page.click('#labNext');
+  const lab = await state(page);
+  assert(/fret [0-5]/.test(lab.lead) || /fret [0-5]/.test(await page.$eval('#labReadout', node => node.textContent)), 'scale lab left the visible frets');
+  const labText = await page.$eval('#labReadout', node => node.textContent);
+  assert(/fret [0-5]/.test(labText), labText);
+  assert(/finger [0-4]/.test(labText), labText);
+  assert(!/finger 5/.test(labText), labText);
+
+  const loops = [
+    ['peaceful-easy-feeling-c', 'C Dm F G', '76'],
+    ['take-it-easy-c', 'C G F C', '84'],
+    ['folk-ballad-c', 'C Am F G', '68'],
+    ['melodic-ballad-c', 'C Em F G', '64'],
+    ['turnaround-c', 'C Am Dm G', '64']
+  ];
+  for (const [song, chords, tempo] of loops) {
+    await selectBySong(page, song);
+    const snap = await state(page);
+    assert(snap.chords.join(' ') === chords, song + ' chords ' + snap.chords.join(' '));
+    assert(snap.bpm === tempo && snap.key === 'C' && snap.range === '5' && snap.filter === 'major', song + ' setup ' + JSON.stringify({ bpm: snap.bpm, range: snap.range, filter: snap.filter }));
+    assert(snap.status === 'Ready', song + ' autoplayed');
+    assert(snap.notes.every(note => 'CDEFGAB'.includes(note.name) && note.fret <= 5), song + ' drew a note outside C major or frets 0–5');
+  }
+
+  await selectBySong(page, 'take-it-easy-c');
+  const beforePlay = await state(page);
+  await page.click('#play');
+  const started = await waitFor(page, snap => snap.audioState === 'running' && snap.osc > beforePlay.osc + 4 && /beat/.test(snap.status), 5000, 'audible start');
+  assert(started.intervals === 1, 'overlapping schedulers at start: ' + started.intervals);
+  await page.evaluate(() => document.getElementById('play').onclick());
+  const stillOne = await state(page);
+  assert(stillOne.intervals === 1, 'second play started another scheduler');
+  const cycle = 16 * (60 / 84);
+  const finished = await waitFor(page, snap => {
+    return snap.audio >= beforePlay.audio + cycle * 2 - 0.2 && snap.osc > beforePlay.osc + 20;
+  }, 30000, 'two cycles at 84 BPM');
+  assert(finished.intervals === 1, 'scheduler count changed during playback');
+  const samples = [];
+  const watchStart = Date.now();
+  while (Date.now() - watchStart < 2000) {
+    samples.push(await state(page));
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  const beats = new Set(samples.map(sample => (sample.status.match(/beat (\d)/) || [])[1]).filter(Boolean));
+  assert(beats.size >= 2, 'beats did not advance: ' + [...beats].join(','));
+
+  await page.click('#chords [data-index="2"]');
+  const locked = await waitFor(page, snap => snap.now === 'F' && snap.status.startsWith('F'), 2000, 'chord lock');
+  assert(locked.tip.includes('Hold a F chord') && locked.tip.includes('xx3211'), locked.tip);
+  await page.click('#resume');
+  await waitFor(page, snap => snap.status.startsWith('C') || snap.status.startsWith('G'), 4000, 'resume progression');
+
+  await page.$eval('#tempo', input => {
+    input.value = '96';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  const tempo = await state(page);
+  assert(tempo.bpm === '96', 'tempo did not change');
+  assert(tempo.intervals === 1, 'tempo change stacked a scheduler');
+  const moved = await waitFor(page, snap => snap.audio > finished.audio + 0.4, 3000, 'tempo change stalled audio');
+  assert(moved.intervals === 1, 'scheduler drifted after tempo change');
+
+  await page.click('#stop');
+  const stopped = await waitFor(page, snap => snap.status === 'Ready' && snap.intervals === 0 && snap.playDisabled === false, 3000, 'stop after take it easy');
+  assert(stopped.preset === 'true', 'stop cleared the preset');
+
+  await page.click('#countIn');
+  await page.click('#play');
+  const counted = await waitFor(page, snap => snap.status.startsWith('Count-in'), 3000, 'count-in');
+  assert(/[1-4]/.test(counted.now), 'count-in number missing');
+  await page.click('#stop');
+  await page.click('#countIn');
+  await waitFor(page, snap => snap.status === 'Ready', 3000, 'stop count-in');
+
+  await selectBySong(page, 'turnaround-c');
+  const slowOrigin = await state(page);
+  await page.click('#play');
+  const slow = await waitFor(page, snap => snap.audio >= slowOrigin.audio + 32 * (60 / 64) - 0.25 && snap.osc > slowOrigin.osc + 8, 40000, 'two cycles at 64 BPM');
+  assert(slow.intervals === 1, '64 BPM playback overlapped schedulers');
+  assert(slow.audioState === 'running', 'audio context was not running for the 64 BPM loop');
+  await page.click('#stop');
+  await waitFor(page, snap => snap.status === 'Ready', 3000, 'stop turnaround');
+
+  await page.click('[data-filter="pent"]');
+  let pent = await state(page);
+  assert(pent.filter === 'pent', 'pentatonic filter did not engage');
+  assert(!pent.notes.some(note => note.name === 'F' || note.name === 'B'), 'F or B remained in the C pentatonic: ' + pent.notes.map(note => note.name).join(' '));
+  await page.click('#chords [data-index="2"]');
+  pent = await state(page);
+  assert(pent.now === 'Dm', pent.now);
+  assert(!pent.notes.some(note => note.name === 'F' || note.name === 'B'), 'pentatonic filter showed F or B on Dm');
+  await page.click('[data-filter="major"]');
+  const major = await state(page);
+  assert(major.notes.some(note => note.name === 'F') && major.notes.some(note => note.name === 'B'), 'full major scale lost F or B');
+  await page.click('#resume');
+
+  await page.click('#openPosition');
+  const restored = await state(page);
+  assert(restored.preset === 'false' && restored.range === '12' && restored.filter === 'pent', 'preset toggle did not restore ' + JSON.stringify({ range: restored.range, filter: restored.filter, preset: restored.preset }));
+  assert(restored.style === 'rock' && restored.drums === 'rock', 'preset toggle left the fingerstyle sound on other controls');
+  assert(restored.demoDisabled === false, 'guided melody stayed disabled after leaving 0–5');
+  assert(restored.boxes.every(box => !box.disabled), 'boxes stayed disabled after the preset');
+  assert(restored.boxes.find(box => box.box === '2').pressed === 'true', 'selected box changed while restoring');
+
+  await selectByLabel(page, 'Eagles · Take It Easy — G major (practice loop)');
+  const gEasy = await state(page);
+  assert(gEasy.chords.join(' ') === 'G D C G', gEasy.chords.join(' '));
+  assert(gEasy.key === 'G' && gEasy.song === '' && gEasy.keyReadout === 'G major / E minor', JSON.stringify(gEasy.keyReadout));
+  assert(gEasy.range === '12' && gEasy.filter === 'pent' && gEasy.preset === 'false', 'G Take It Easy inherited the C open-position preset');
+
+  await selectByLabel(page, 'Eagles · Hotel California — B minor (practice loop)');
+  const hotel = await state(page);
+  assert(hotel.chords.join(' ') === 'Bm F# A E G D Em F#', hotel.chords.join(' '));
+  assert(hotel.bpm === '74' && hotel.key === 'D' && hotel.keyReadout === 'D major / B minor', JSON.stringify({ bpm: hotel.bpm, key: hotel.keyReadout }));
+  assert(hotel.range === '12' && hotel.filter === 'pent' && hotel.preset === 'false', 'Hotel California was forced into open position');
+  await page.click('[data-filter="major"]');
+  const hotelMajor = await state(page);
+  const help = await page.$eval('#filterHelp', node => node.textContent);
+  assert(help.includes('relative major of B minor'), help);
+  await page.click('[data-filter="pent"]');
+
+  await selectBySong(page, 'ccr-have-you-ever-seen-the-rain');
+  const ccr = await state(page);
+  assert(ccr.chords.join(' ') === 'C G Am F', ccr.chords.join(' '));
+  assert(ccr.bpm === '74', 'CCR tempo should stay where Hotel California left it, got ' + ccr.bpm);
+  assert(ccr.range === '5' && ccr.filter === 'major' && ccr.keyReadout === 'C major / A minor', 'CCR did not enter open position');
+  assert(ccr.preset === 'true' && ccr.disclaimer === '', 'CCR picked up the new-loop disclaimer');
+
+  await selectByLabel(page, 'Classic rock · G – D – Em – C');
+  const classic = await state(page);
+  assert(classic.chords.join(' ') === 'G D Em C', classic.chords.join(' '));
+  assert(classic.range === '12' && classic.filter === 'pent' && classic.preset === 'false', 'leaving CCR left the open-position preset on');
+  assert(classic.keyReadout === 'G major / E minor', classic.keyReadout);
+  assert(classic.boxes.find(box => box.box === '2').pressed === 'true' && classic.boxes.every(box => !box.disabled), 'five-box mode did not return');
+
+  await page.click('#openPosition');
+  const manual = await state(page);
+  assert(manual.preset === 'true' && manual.range === '5' && manual.filter === 'major', 'manual preset failed');
+  assert(manual.keyReadout === 'G major / E minor', 'manual preset transposed the song');
+  const manualHelp = await page.$eval('#filterHelp', node => node.textContent);
+  assert(manualHelp.includes('Full G major scale') && !manualHelp.includes('relative major'), manualHelp);
+  await page.click('#openPosition');
+  const manualOff = await state(page);
+  assert(manualOff.range === '12' && manualOff.filter === 'pent' && manualOff.preset === 'false', 'manual preset did not reverse');
+
+  await page.setViewport({ width: 390, height: 844 });
+  await selectBySong(page, 'folk-ballad-c');
+  const mobile = await state(page);
+  assert(mobile.chords.join(' ') === 'C Am F G' && mobile.range === '5' && mobile.filter === 'major', 'mobile preset failed');
+  const layout = await page.evaluate(() => {
+    const button = document.getElementById('openPosition').getBoundingClientRect();
+    const neck = document.getElementById('neck').getBoundingClientRect();
+    return {
+      button: button.width > 40 && button.height > 20,
+      neck: neck.width > 200 && neck.width <= window.innerWidth + 2,
+      scroll: document.documentElement.scrollWidth,
+      inner: window.innerWidth
+    };
+  });
+  assert(layout.button, 'open-position control is not visible on mobile');
+  assert(layout.neck, 'open-position neck does not fit the mobile width');
+  assert(layout.scroll <= layout.inner + 24, 'mobile page overflow ' + layout.scroll + ' > ' + layout.inner);
+  await page.screenshot({ path: shots + '/fingerstyle-mobile.png', fullPage: true });
+
+  await page.setViewport({ width: 1280, height: 900 });
+  await selectBySong(page, 'melodic-ballad-c');
+  await page.click('#play');
+  await waitFor(page, snap => /beat/.test(snap.status) && snap.osc > slow.osc, 5000, 'melodic playback');
+  await page.screenshot({ path: shots + '/fingerstyle-playback.png', fullPage: false });
+  await page.click('#stop');
+
+  assert(errors.length === 0, 'page errors: ' + errors.join(' | '));
+  console.log('browser checks passed');
+  console.log('audio: oscillators scheduled and AudioContext stayed running; no human listening claim');
+} finally {
+  try { await browser.close(); } catch (error) { console.error('browser close: ' + error.message); }
+}

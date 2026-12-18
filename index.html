@@ -117,14 +117,25 @@ small,.hint{color:#b9c6d8}
             <option value="G,D,C,G" data-key="G">Eagles · Take It Easy — G major (practice loop)</option>
             <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tempo="74">Eagles · Hotel California — B minor (practice loop)</option>
             <option value="D,C,G,D" data-key="G">Boston · More Than a Feeling — G major (practice loop)</option>
-            <option value="C,G,Am,F" data-key="C">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
+            <option value="C,G,Am,F" data-key="C" data-song="ccr-have-you-ever-seen-the-rain">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
             <option value="B,G#m,E,F#" data-key="B">Journey · Faithfully — B major (practice loop)</option>
             <option value="G,C,D,G" data-key="G">Country / folk · I–IV–V–I — G major</option>
             <option value="Em,D,C,D" data-key="G">Arena rock · descending minor — E minor</option>
             <option value="G,Em,Am,D" data-key="G">Ballad · I–vi–ii–V — G major</option>
           </optgroup>
+          <optgroup label="C major — acoustic & fingerstyle practice">
+            <option value="C,F,C,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="72" data-song="leaving-on-a-jet-plane-c" data-practice="c-major-fingerstyle">John Denver · Leaving on a Jet Plane — C practice</option>
+            <option value="C,Dm,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="76" data-song="peaceful-easy-feeling-c" data-practice="c-major-fingerstyle">Eagles · Peaceful Easy Feeling — C practice</option>
+            <option value="C,G,F,C" data-key="C" data-tonic="C" data-mode="major" data-tempo="84" data-song="take-it-easy-c" data-practice="c-major-fingerstyle">Eagles · Take It Easy — C practice</option>
+            <option value="C,Am,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="68" data-song="folk-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Folk ballad — C</option>
+            <option value="C,Em,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="melodic-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Melodic ballad — C</option>
+            <option value="C,Am,Dm,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="turnaround-c" data-practice="c-major-fingerstyle">Fingerstyle · Turnaround — C</option>
+          </optgroup>
         </select></label>
+        <button id="openPosition" type="button" class="practiceBtn" aria-pressed="false">Open-position fingerstyle</button>
       </div>
+      <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.</p>
+      <p class="hint" id="songDisclaimer" hidden></p>
       <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
     </div>
     <div class="group">
@@ -186,7 +197,7 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="controls">
-    <label>Fret range <select id="range"><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
+    <label>Fret range <select id="range"><option value="5">0–5 (open position)</option><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
     <label><input type="checkbox" id="names" checked> Show labels</label>
     <label>Fretboard labels <select id="fingerDisplay">
       <option value="notes">Note names</option>
@@ -202,6 +213,7 @@ small,.hint{color:#b9c6d8}
     <button type="button" data-filter="extras" class="filterBtn" aria-pressed="false"><i class="dot" style="background:#d99a31"></i>Other chord tones only</button>
     <button type="button" data-filter="arp" class="filterBtn" aria-pressed="false"><i class="dot" style="background:linear-gradient(90deg,#15a56e 50%,#d99a31 50%)"></i>Chord tones</button>
     <button type="button" data-filter="all" class="filterBtn" aria-pressed="false"><i class="dot" style="background:linear-gradient(90deg,#347cdb 33%,#15a56e 33%,#15a56e 66%,#d99a31 66%)"></i>All notes</button>
+    <button type="button" data-filter="major" class="filterBtn" aria-pressed="false"><i class="dot" style="background:#347cdb"></i>Full major scale</button>
   </div>
   <div class="fingerLegend"><strong>Fretting-hand finger guide:</strong> <span>1 = Index</span><span>2 = Middle</span><span>3 = Ring</span><span>4 = Pinky</span><span>0 = Open string</span></div>
   <p class="hint" id="fingerHint">Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the selected song key.</p>
@@ -237,6 +249,7 @@ small,.hint{color:#b9c6d8}
     <label>Neck notes <select id="labNotes" title="Uses the same filter as the buttons under the fretboard">
       <option value="pent">Pentatonic only</option>
       <option value="tones">Pentatonic + all chord tones</option>
+      <option value="major">Full major scale</option>
       <option value="arpeggio">Chord tones only (arpeggio)</option>
     </select></label>
     <label>Direction <select id="labDirection"><option value="updown">Up then down</option><option value="up">Ascending</option><option value="down">Descending</option></select></label>
@@ -279,7 +292,9 @@ small,.hint{color:#b9c6d8}
   <p id="challengeText">On each chord change, land on the green root. Fill the spaces with blue pentatonic notes.</p>
 </section>
 </main>
+<script src="lib/fingerstyle.js"></script>
 <script>
+if (!window.Fingerstyle) throw Error('Missing lib/fingerstyle.js');
 window.addEventListener('error', e => {
   const el = document.getElementById('status');
   if (el) el.textContent = 'Error: ' + e.message;
@@ -296,7 +311,9 @@ let selectedBox = 0;
 const chrom = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const tuning = [4,11,7,2,9,4];
 let pent = [4,7,9,11,2];
+let major = Fingerstyle.majorScale(7);
 const chordNotes = {}, root = {};
+const openPosition = { active: false, snapshot: null };
 const mod = n => (n % 12 + 12) % 12;
 let keyShift = 0;
 const $ = id => document.getElementById(id);
@@ -361,9 +378,12 @@ function updateCopy() {
   const tonic = chrom[mod(7 + keyShift)];
   const relative = chrom[mod(4 + keyShift)];
   setText('keyReadout', tonic + ' major / ' + relative + ' minor');
-  setText('leadBlurb', 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
+  setText('leadBlurb', openPosition.active
+    ? 'Open-position practice uses the notes highlighted on frets 0–5. The stock guided melody sits higher up the neck, so it stays off until those notes fit on the visible fretboard. Play your own melody.'
+    : 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
   const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(n => chrom[n]);
-  setText('challengeText', 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : ''));
+  const challenge = 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : '');
+  setText('challengeText', openPosition.active ? Fingerstyle.practiceTip(active()) : challenge);
   const iii = mediantChord();
   $('bm').textContent = 'Practice iii · ' + iii;
   $('bm').title = 'Lock the iii chord (' + iii + ') so you can land on its root. Resume the loop when you want the changes back.';
@@ -372,7 +392,9 @@ function updateCopy() {
 function refreshHarmony() {
   const opt = $('progression').selectedOptions[0];
   keyShift = mod(chrom.indexOf(opt.dataset.key) - 7);
-  pent.splice(0, pent.length, ...[4, 7, 9, 11, 2].map(n => mod(n + keyShift)));
+  const tonicPc = mod(7 + keyShift);
+  pent.splice(0, pent.length, ...Fingerstyle.pentatonicFromMajor(tonicPc));
+  major.splice(0, major.length, ...Fingerstyle.majorScale(tonicPc));
   for (const c of [...new Set([...progression(), mediantChord()])]) {
     const p = chordParts(c);
     root[c] = p.pc;
@@ -432,7 +454,10 @@ function paintTransport() {
     b.setAttribute('aria-pressed', String(selected));
     b.querySelectorAll('.pips i').forEach((dot, i) => dot.classList.toggle('on', on && view.beat === i));
   });
-  if (root[chord] !== undefined) setText('tip', 'Current chord: ' + chord + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
+  if (root[chord] !== undefined) {
+    setText('tip', openPosition.active ? Fingerstyle.practiceTip(chord) : 'Current chord: ' + chord + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
+    if (openPosition.active) setText('challengeText', Fingerstyle.practiceTip(chord));
+  }
   if (chord !== lastPainted && root[chord] !== undefined) {
     if (lastPainted) leadPosition = null;
     lastPainted = chord;
@@ -455,8 +480,12 @@ function selectChord(c) {
   drawLeadSteps();
 }
 
+function harmonyContext(chord) {
+  return { root: root[chord], chordTones: chordNotes[chord] || [], pent, major };
+}
 function fingerFor(f, s) {
   if (f === 0) return '0';
+  if (openPosition.active) return String(Fingerstyle.openFinger(f));
   if (typeof selectedBox !== 'undefined' && s !== undefined) {
     const entry = boxPositions()[s] || [];
     const ix = entry.indexOf(f);
@@ -471,21 +500,26 @@ function displayLabel(n, f, s) {
 }
 function dotColor(n, chord) {
   if (!chord || root[chord] === undefined) return null;
-  if (noteFilter === 'pent') return n === root[chord] ? '#15a56e' : pent.includes(n) ? '#347cdb' : null;
-  if (noteFilter === 'roots') return n === root[chord] ? '#15a56e' : null;
-  if (noteFilter === 'extras') return chordNotes[chord].includes(n) && n !== root[chord] ? '#d99a31' : null;
-  if (noteFilter === 'arp') return n === root[chord] ? '#15a56e' : chordNotes[chord].includes(n) ? '#d99a31' : null;
-  let color = pent.includes(n) ? '#347cdb' : null;
-  if (chordNotes[chord].includes(n)) color = '#d99a31';
-  if (n === root[chord]) color = '#15a56e';
-  return color;
+  return Fingerstyle.colorForRole(Fingerstyle.toneRole(n, noteFilter, harmonyContext(chord)));
 }
 function neck() {
   const chord = active();
   const max = +$('range').value;
   const w = 56 + max * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  svg.style.minWidth = max === 24 ? '1200px' : '730px';
+  if (max <= 5) {
+    svg.style.minWidth = '0';
+    svg.style.width = '100%';
+    svg.style.maxWidth = '480px';
+    svg.style.height = 'auto';
+    svg.style.maxHeight = 'none';
+  } else {
+    svg.style.minWidth = max === 24 ? '1200px' : '730px';
+    svg.style.width = '100%';
+    svg.style.maxWidth = 'none';
+    svg.style.height = 'auto';
+    svg.style.maxHeight = 'none';
+  }
   svg.innerHTML = '';
   function el(tag, attrs, text) {
     const x = document.createElementNS(ns, tag);
@@ -543,7 +577,22 @@ function drawHandZone(svg, ns, pos) {
     }
   }
 }
+function drawOpenHandZone(svg, ns) {
+  const max = +$('range').value;
+  const r = document.createElementNS(ns, 'rect');
+  const frets = Math.min(4, max);
+  for (const [k, v] of Object.entries({x: 57, y: 27, width: Math.max(20, frets * 46 - 6), height: 172, rx: 9, fill: '#16a34a', 'fill-opacity': '.12', stroke: '#86efac', 'stroke-opacity': '.55', 'stroke-width': 1.5, 'stroke-dasharray': '5 4'})) r.setAttribute(k, v);
+  svg.append(r);
+  if (max >= 5) {
+    const cue = document.createElementNS(ns, 'rect');
+    for (const [k, v] of Object.entries({x: 54 + 4 * 46 + 4, y: 30, width: 38, height: 166, rx: 8, fill: 'none', stroke: '#fb923c', 'stroke-width': 2.5, 'stroke-dasharray': '3 3'})) cue.setAttribute(k, v);
+    svg.append(cue);
+  }
+}
 function applyPracticeOverlay(svg, ns) {
+  if (openPosition.active) {
+    if ($('handCoach').checked) drawOpenHandZone(svg, ns);
+  } else {
   const pos = boxPositions();
   if ($('handCoach').checked) drawHandZone(svg, ns, pos);
   const allowed = labAllowed();
@@ -566,6 +615,7 @@ function applyPracticeOverlay(svg, ns) {
         svg.append(t);
       }
     }
+  }
   }
   const p = labSequence[Math.max(0, labIndex - 1)];
   if (p && labIndex > 0) {
@@ -595,16 +645,19 @@ const melodyVariants = {
   wide: {G:[[5,3],[4,2],[3,5],[2,4],[1,8],[0,7],[0,10],[1,8]], D:[[5,10],[4,12],[3,12],[2,7],[1,10],[0,10],[1,7],[2,7]], Em:[[5,0],[5,3],[4,2],[3,2],[2,9],[1,8],[0,12],[0,7]], C:[[4,3],[3,2],[2,5],[2,9],[1,8],[0,8],[1,8],[2,5]], Bm:[[4,2],[3,4],[2,4],[2,7],[1,7],[0,7],[1,10],[2,4]]}
 };
 function transposeLeadPos(pos) {
-  let s = pos[0], f = pos[1] + keyShift;
-  while (f > +$('range').value) f -= 12;
-  while (f < 0) f += 12;
-  return [s, f];
+  const shifted = Fingerstyle.shiftFretIntoRange(pos[1] + keyShift, +$('range').value);
+  return [pos[0], shifted.fret];
 }
 function patternFor(chord) {
   const variant = melodyVariants[$('melodyStyle').value] || melodyVariants.melodic;
   const src = sourceName(chord);
   const pattern = variant[src] || melodyVariants.melodic[src] || variant.G || melodyVariants.melodic.G;
-  return pattern.map(transposeLeadPos);
+  return Fingerstyle.transposePattern(pattern, keyShift, +$('range').value);
+}
+function guidedFits() {
+  const max = +$('range').value;
+  const chords = [...new Set([...progression(), mediantChord()])];
+  return chords.length > 0 && chords.every(chord => Fingerstyle.patternFits(leadPatterns[chord] || [], max));
 }
 function refreshMelody() {
   for (const c of [...new Set([...progression(), mediantChord()])]) leadPatterns[c] = patternFor(c);
@@ -614,7 +667,7 @@ function refreshMelody() {
 function noteLabel(pos) { return chrom[(tuning[pos[0]] + pos[1]) % 12]; }
 function showLead(c, index) {
   const pattern = leadPatterns[c];
-  if (!pattern) return;
+  if (!pattern || !guidedFits()) return;
   const pos = pattern[index % 8];
   if (!filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) return;
   leadPosition = {s: pos[0], f: pos[1]};
@@ -625,6 +678,10 @@ function showLead(c, index) {
 function drawLeadSteps(index = -1) {
   const c = active();
   const pattern = leadPatterns[c] || [];
+  if (!guidedFits()) {
+    $('leadSteps').innerHTML = '';
+    return;
+  }
   $('leadSteps').innerHTML = pattern.map((p, i) => `<span class="${i === index ? 'now' : ''}">${i + 1}. ${noteLabel(p)} · ${['e','B','G','D','A','E'][p[0]]}${p[1]}</span>`).join('');
 }
 
@@ -884,7 +941,7 @@ function leadTone(pos, at, dur) {
 function leadBeat(c, b, at, sec) {
   if (!guided || !$('autoLead').checked) return;
   const pattern = leadPatterns[c];
-  if (!pattern) return;
+  if (!pattern || !guidedFits()) return;
   for (let j = 0; j < 2; j++) {
     const i = b * 2 + j, t = at + j * sec / 2, p = pattern[i];
     if (!p) continue;
@@ -1038,17 +1095,120 @@ $('stop').onclick = () => {
   drawLeadSteps();
 };
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
+function minorContextLabel() {
+  const opt = $('progression').selectedOptions[0];
+  if (!opt || !/minor/i.test(opt.textContent)) return '';
+  return chrom[mod(4 + keyShift)] + ' minor';
+}
+function wantsOpenPosition(opt) {
+  return !!(opt && Fingerstyle.OPEN_POSITION_SONGS.includes(opt.dataset.song));
+}
+function updateOpenPositionUi() {
+  const btn = $('openPosition');
+  btn.classList.toggle('active', openPosition.active);
+  btn.setAttribute('aria-pressed', String(openPosition.active));
+  btn.textContent = openPosition.active ? 'Open-position fingerstyle · on' : 'Open-position fingerstyle';
+  $('openPositionHelp').textContent = openPosition.active
+    ? 'Frets 0–5, full major scale, acoustic guitar, arpeggiated ballad, light percussion, original key, no capo. Tempo, mix, style, range, and filters stay adjustable. Click again to restore the previous neck and filters.'
+    : 'One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.';
+  const opt = $('progression').selectedOptions[0];
+  const disclaimer = opt && opt.dataset.practice === 'c-major-fingerstyle' ? Fingerstyle.PRACTICE_DISCLAIMER : '';
+  $('songDisclaimer').hidden = !disclaimer;
+  $('songDisclaimer').textContent = disclaimer;
+  $('fingerHint').textContent = openPosition.active
+    ? 'Open position: 0 = open string, 1–4 = index through pinky on frets 1–4. Fret 5 uses a relaxed shift and finger 4, never a fifth finger.'
+    : 'Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the selected song key.';
+  $('neckCue').textContent = noteFilter === 'major'
+    ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
+    : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
+  updateCopy();
+}
+function applyOpenPosition() {
+  if (!openPosition.snapshot) {
+    openPosition.snapshot = {
+      range: $('range').value,
+      filter: noteFilter,
+      tone: $('guitarTone').value,
+      style: $('style').value,
+      drums: $('drumGroove').value,
+      boxOnly: $('boxOnly').checked
+    };
+  }
+  openPosition.active = true;
+  $('range').value = '5';
+  $('guitarTone').value = 'acoustic';
+  $('style').value = 'arpeggio';
+  $('drumGroove').value = 'ballad';
+  $('boxOnly').checked = false;
+  guided = false;
+  applyFilter('major', false);
+  updateOpenPositionUi();
+  refreshMelody();
+  updateGuidedAvailability();
+}
+function leaveOpenPosition() {
+  if (!openPosition.active && !openPosition.snapshot) return;
+  const snap = openPosition.snapshot;
+  openPosition.active = false;
+  openPosition.snapshot = null;
+  if (snap) {
+    $('range').value = snap.range;
+    $('guitarTone').value = snap.tone;
+    $('style').value = snap.style;
+    $('drumGroove').value = snap.drums;
+    $('boxOnly').checked = snap.boxOnly;
+    applyFilter(snap.filter || 'pent', false);
+  }
+  updateOpenPositionUi();
+  refreshMelody();
+  updateGuidedAvailability();
+}
+function syncOpenPosition(opt) {
+  if (wantsOpenPosition(opt)) applyOpenPosition();
+  else leaveOpenPosition();
+}
+function updateGuidedAvailability() {
+  const ok = guidedFits();
+  $('demo').disabled = !ok;
+  $('nextNote').disabled = !ok;
+  $('melodyStyle').disabled = !ok;
+  if (!ok) {
+    guided = false;
+    leadTimers.forEach(clearTimeout);
+    leadTimers = [];
+    leadPosition = null;
+    $('autoLead').checked = false;
+    $('demo').textContent = '▶ Start guided melody';
+    const max = $('range').value;
+    setText('leadReadout', 'Guided melody is off in this fret range. Those suggestions would fall outside frets 0–' + max + ', so they are not played. Use the highlighted notes and supply your own melody. Choose 0–12 to bring the guided melody back.');
+    drawLeadSteps();
+  } else if ($('leadReadout').textContent.startsWith('Guided melody is off')) {
+    setText('leadReadout', 'Choose Start guided melody, or Next note to practice without audio.');
+  }
+}
 $('progression').onchange = () => {
   labStop();
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
   labChord = progression()[0];
   labSequence = []; labIndex = 0;
-  const songTempo = $('progression').selectedOptions[0].dataset.tempo;
+  const opt = $('progression').selectedOptions[0];
+  const songTempo = opt.dataset.tempo;
   if (songTempo) {
     $('tempo').value = songTempo;
     setText('bpm', songTempo + ' BPM');
   }
   refreshHarmony();
+  syncOpenPosition(opt);
+  showBoxes();
+  labChordButtons();
+  paintTransport();
+  neck();
+  drawLeadSteps();
+  updateGuidedAvailability();
+};
+$('openPosition').onclick = () => {
+  if (openPosition.active) leaveOpenPosition();
+  else applyOpenPosition();
   showBoxes();
   labChordButtons();
   paintTransport();
@@ -1058,6 +1218,10 @@ $('progression').onchange = () => {
 $('resume').onclick = () => { selectedChord = null; manualIndex = 0; lastPainted = ''; paintTransport(); neck(); drawLeadSteps(); };
 $('bm').onclick = () => selectChord(mediantChord());
 $('demo').onclick = async () => {
+  if (!guidedFits()) {
+    updateGuidedAvailability();
+    return;
+  }
   guided = true;
   $('autoLead').checked = true;
   $('demo').textContent = '✓ Guided melody on';
@@ -1076,7 +1240,10 @@ $('pauseDemo').onclick = () => {
 $('nextNote').onclick = () => {
   const c = active();
   const pattern = leadPatterns[c];
-  if (!pattern) return;
+  if (!pattern || !guidedFits()) {
+    updateGuidedAvailability();
+    return;
+  }
   const index = manualIndex % 8;
   manualIndex++;
   showLead(c, index);
@@ -1117,11 +1284,8 @@ function labChordButtons() {
   });
 }
 function filterAllows(n, c = active()) {
-  if (noteFilter === 'pent') return pent.includes(n) || n === root[c];
-  if (noteFilter === 'roots') return n === root[c];
-  if (noteFilter === 'extras') return chordNotes[c].includes(n) && n !== root[c];
-  if (noteFilter === 'arp') return chordNotes[c].includes(n);
-  return pent.includes(n) || chordNotes[c].includes(n);
+  if (!c || root[c] === undefined) return false;
+  return Fingerstyle.toneRole(n, noteFilter, harmonyContext(c)) !== null;
 }
 function labAllowed() { return Array.from({length: 12}, (_, n) => n).filter(n => filterAllows(n, labChord)); }
 function applyFilter(v, fromUser) {
@@ -1142,26 +1306,35 @@ function applyFilter(v, fromUser) {
     roots: 'Chord roots only. Green dots are the notes to land on.',
     extras: 'Other chord tones only: the third and fifth, without the root.',
     arp: 'Chord tones only: root, third, and fifth. Use this to practice the arpeggio.',
-    all: 'All notes: blue pentatonic, green root, amber other chord tones.'
+    all: 'All notes: blue pentatonic, green root, amber other chord tones.',
+    major: Fingerstyle.majorFilterHelp(mod(7 + keyShift), minorContextLabel())
   };
   $('filterHelp').textContent = descriptions[v];
-  const labValue = v === 'pent' ? 'pent' : v === 'all' ? 'tones' : v === 'arp' ? 'arpeggio' : null;
+  if (openPosition.active || v === 'major' || v === 'pent') {
+    $('neckCue').textContent = v === 'major'
+      ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
+      : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
+  }
+  const labValue = v === 'pent' ? 'pent' : v === 'all' ? 'tones' : v === 'arp' ? 'arpeggio' : v === 'major' ? 'major' : null;
   if (labValue) $('labNotes').value = labValue;
   neck();
   if (fromUser) setText('leadReadout', 'Filter changed. Press Start guided melody or Next note.');
 }
 document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyFilter(b.dataset.filter, true));
 function labBuild() {
-  const allowed = labAllowed(), a = [];
+  const allowed = labAllowed();
+  const dir = $('labDirection').value;
+  if (openPosition.active) return Fingerstyle.openLabSteps({ allowed, maxFret: +$('range').value, direction: dir });
+  const a = [];
   boxPositions().forEach((frets, s) => frets.forEach((f, i) => {
     const n = (tuning[s] + f) % 12;
-    if (allowed.includes(n)) a.push({s, f, n, midi: [64, 59, 55, 50, 45, 40][s] + f, finger: boxFinger(selectedBox, s, i)});
+    if (allowed.includes(n)) a.push({s, f, n, midi: Fingerstyle.OPEN_MIDI[s] + f, finger: boxFinger(selectedBox, s, i)});
   }));
   a.sort((x, y) => x.midi - y.midi || y.s - x.s);
-  const dir = $('labDirection').value;
   return dir === 'down' ? a.reverse() : dir === 'up' ? a : a.concat(a.slice(0, -1).reverse());
 }
 function coachInstruction(p, previous) {
+  if (openPosition.active) return Fingerstyle.openCoach(p, chrom[p.n]);
   const base = handBase(boxPositions()), f = p.f, name = chrom[p.n], finger = p.finger;
   if (f === 0) return 'Open string: play ' + name + ' without pressing a fret. Keep your fretting hand relaxed near the home position.';
   let shift = f < base
@@ -1207,11 +1380,15 @@ $('labPlay').onclick = () => {
 $('labStop').onclick = labStop;
 $('labNext').onclick = () => { labStop(); labAdvance(); };
 $('labDirection').onchange = () => { labSequence = []; labIndex = 0; neck(); };
-$('labNotes').onchange = () => applyFilter($('labNotes').value === 'pent' ? 'pent' : $('labNotes').value === 'arpeggio' ? 'arp' : 'all', true);
+$('labNotes').onchange = () => {
+  const value = $('labNotes').value;
+  applyFilter(value === 'pent' ? 'pent' : value === 'arpeggio' ? 'arp' : value === 'major' ? 'major' : 'all', true);
+};
 $('range').onchange = () => {
   if ($('range').value === '12' && selectedBox === 0) $('boxOctave').value = '0';
   labSequence = []; labIndex = 0;
   refreshMelody();
+  updateGuidedAvailability();
   neck();
   drawLeadSteps();
 };
@@ -1245,9 +1422,14 @@ function showBoxes() {
     showBoxes();
     neck();
   });
+  document.querySelectorAll('[data-box]').forEach(b => { b.disabled = openPosition.active; });
+  $('boxOctave').disabled = openPosition.active;
+  $('boxOnly').disabled = openPosition.active;
   const p = boxPositions();
   const low = Math.min(...p.flat()), high = Math.max(...p.flat());
-  $('boxGuide').textContent = `Box ${selectedBox + 1}: frets ${low}–${high} · two notes per string · 1=index, 3=ring, 4=pinky. Play low E → high E → low E. ${selectedBox === 2 ? 'The G-string low note falls one fret behind the typical hand area; move your index comfortably.' : ''}`;
+  $('boxGuide').textContent = openPosition.active
+    ? Fingerstyle.OPEN_POSITION_GUIDE
+    : `Box ${selectedBox + 1}: frets ${low}–${high} · two notes per string · 1=index, 3=ring, 4=pinky. Play low E → high E → low E. ${selectedBox === 2 ? 'The G-string low note falls one fret behind the typical hand area; move your index comfortably.' : ''}`;
 }
 $('boxOctave').onchange = () => {
   if ($('boxOctave').value === '12') $('range').value = '24';
