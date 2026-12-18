@@ -20,6 +20,22 @@ async function selectByLabel(page, label) {
   assert(ok, 'missing option ' + label);
 }
 
+async function clickLibrary(page, songId) {
+  const clicked = await page.evaluate(id => {
+    const current = document.querySelector('.libraryRow[data-song="' + id + '"]');
+    if (!current) return 'missing';
+    if (current.closest('[hidden]')) {
+      const region = current.closest('.libraryRows');
+      document.getElementById(region.getAttribute('aria-labelledby')).click();
+    }
+    const row = document.querySelector('.libraryRow[data-song="' + id + '"]');
+    if (!row || row.closest('[hidden]')) return 'hidden';
+    row.click();
+    return document.getElementById('progression').selectedOptions[0].dataset.song;
+  }, songId);
+  assert(clicked === songId, 'library click ' + songId + ' -> ' + clicked);
+}
+
 async function selectBySong(page, song) {
   const ok = await page.evaluate(songId => {
     const select = document.getElementById('progression');
@@ -81,7 +97,17 @@ async function state(page) {
       audio: window.__ctx ? window.__ctx.currentTime : 0,
       audioState: window.__ctx ? window.__ctx.state : '',
       osc: window.__osc || 0,
-      intervals: window.__intervals ? window.__intervals.size : 0
+      intervals: window.__intervals ? window.__intervals.size : 0,
+      libraryTitle: document.getElementById('libraryCurrentTitle').textContent,
+      libraryOpen: document.getElementById('libraryToggle').getAttribute('aria-expanded'),
+      help: document.getElementById('openPositionHelp').textContent,
+      groups: [...document.querySelectorAll('.libraryHeading')].map(button => ({
+        label: button.querySelector('span').textContent,
+        count: button.querySelector('.libraryCount').textContent,
+        expanded: button.getAttribute('aria-expanded')
+      })),
+      pressed: document.querySelector('.libraryRow[aria-pressed="true"]')?.dataset.song || '',
+      rowCount: document.querySelectorAll('.libraryRow').length
     };
   });
 }
@@ -161,6 +187,12 @@ try {
 
   const initial = await state(page);
   assert(initial.label.startsWith('Classic rock'), 'default song changed: ' + initial.label);
+  assert(initial.libraryTitle.startsWith('Classic rock'), 'library selection: ' + initial.libraryTitle);
+  assert(initial.pressed === 'classic-rock', 'selected row: ' + initial.pressed);
+  assert(initial.rowCount === 29, 'library row count ' + initial.rowCount);
+  assert(initial.help.includes('13 fingerstyle loops'), initial.help);
+  assert(initial.groups.map(group => group.label + ':' + group.count).join(',') === 'C major:13,D major:2,E major:1,G major:6,A major:1,B major:1,E minor:3,A minor:1,B minor:1', initial.groups.map(group => group.label).join(','));
+  assert(initial.groups.filter(group => group.expanded === 'true').map(group => group.label).join(',') === 'G major', 'default expanded group');
   assert(initial.range === '12', 'default range changed');
   assert(initial.filter === 'pent', 'default filter changed');
   assert(initial.preset === 'false', 'preset should start off');
@@ -181,6 +213,8 @@ try {
   assert(jet.style === 'arpeggio' && jet.tone === 'acoustic' && jet.drums === 'ballad', 'preset sound settings');
   assert(jet.preset === 'true', 'preset button off');
   assert(jet.disclaimer.includes('simplified harmonic exercise'), jet.disclaimer);
+  assert(jet.disclaimer.includes('generic backing pattern'), jet.disclaimer);
+  assert(jet.pressed === 'leaving-on-a-jet-plane-c', jet.pressed);
   assert(jet.status === 'Ready' && jet.playDisabled === false, 'selecting a loop started playback');
   assert(jet.demoDisabled === true, 'guided melody stayed available above fret 5');
   assert(jet.lead.includes('not played'), jet.lead);
@@ -307,7 +341,7 @@ try {
   await selectByLabel(page, 'Eagles · Take It Easy — G major (practice loop)');
   const gEasy = await state(page);
   assert(gEasy.chords.join(' ') === 'G D C G', gEasy.chords.join(' '));
-  assert(gEasy.key === 'G' && gEasy.song === '' && gEasy.keyReadout === 'G major / E minor', JSON.stringify(gEasy.keyReadout));
+  assert(gEasy.key === 'G' && gEasy.song === 'take-it-easy-g' && gEasy.keyReadout === 'G major / E minor', JSON.stringify({ song: gEasy.song, key: gEasy.keyReadout }));
   assert(gEasy.range === '12' && gEasy.filter === 'pent' && gEasy.preset === 'false', 'G Take It Easy inherited the C open-position preset');
 
   await selectByLabel(page, 'Eagles · Hotel California — B minor (practice loop)');
@@ -345,6 +379,130 @@ try {
   const manualOff = await state(page);
   assert(manualOff.range === '12' && manualOff.filter === 'pent' && manualOff.preset === 'false', 'manual preset did not reverse');
 
+  await page.screenshot({ path: shots + '/song-library-groups.png', fullPage: false });
+  await page.type('#librarySearch', 'Hotel');
+  const searched = await state(page);
+  assert(searched.chords.join(' ') === 'G D Em C', 'search changed playback chords');
+  assert(searched.status === 'Ready' && searched.playDisabled === false, 'search started playback');
+  assert(searched.groups.map(group => group.label).join(',') === 'B minor', searched.groups.map(group => group.label).join(','));
+  assert(searched.rowCount === 1, 'hotel search count ' + searched.rowCount);
+  await page.click('.libraryRow[data-song="hotel-california"]');
+  const hotelRow = await state(page);
+  assert(hotelRow.chords.join(' ') === 'Bm F# A E G D Em F#', hotelRow.chords.join(' '));
+  assert(hotelRow.bpm === '74' && hotelRow.key === 'D' && hotelRow.tonic === 'B' && hotelRow.mode === 'minor', JSON.stringify(hotelRow));
+  assert(hotelRow.pressed === 'hotel-california' && hotelRow.preset === 'false' && hotelRow.status === 'Ready', 'hotel row selection');
+  await page.$eval('#librarySearch', input => {
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  const added = [
+    ['dust-in-the-wind-c', 'C G Am Dm', '68'],
+    ['landslide-c', 'C G Am G', '70'],
+    ['the-boxer-c', 'C Am G F', '76'],
+    ['sunshine-on-my-shoulders-c', 'C Dm Em F', '68'],
+    ['fire-and-rain-c', 'F Dm G C', '68'],
+    ['ill-have-to-say-c', 'C Em Dm G', '74']
+  ];
+  for (const [song, chords, tempo] of added) {
+    await clickLibrary(page, song);
+    const snap = await state(page);
+    assert(snap.chords.join(' ') === chords, song + ' chords ' + snap.chords.join(' '));
+    assert(snap.bpm === tempo && snap.key === 'C' && snap.tonic === 'C' && snap.mode === 'major', song + ' ' + JSON.stringify({ bpm: snap.bpm, key: snap.key, tonic: snap.tonic }));
+    assert(snap.range === '5' && snap.filter === 'major' && snap.style === 'arpeggio' && snap.tone === 'acoustic', song + ' preset');
+    assert(snap.preset === 'true' && snap.status === 'Ready' && snap.playDisabled === false, song + ' autoplayed');
+    assert(snap.pressed === song, song + ' row');
+    assert(snap.disclaimer.includes('generic backing pattern'), snap.disclaimer);
+  }
+  await page.click('.libraryHeading[data-group="C major"]');
+  const collapsed = await state(page);
+  assert(collapsed.groups.find(group => group.label === 'C major').expanded === 'false', 'C major stayed open');
+  assert(collapsed.pressed === 'ill-have-to-say-c' && collapsed.chords.join(' ') === 'C Em Dm G', 'collapse cleared the selection');
+  await page.focus('.libraryHeading[data-group="C major"]');
+  await page.keyboard.press('ArrowRight');
+  const reopened = await page.$eval('.libraryHeading[data-group="C major"]', button => button.getAttribute('aria-expanded'));
+  assert(reopened === 'true', 'ArrowRight did not expand C major');
+
+  await clickLibrary(page, 'a-major-acoustic');
+  const aMajor = await state(page);
+  assert(aMajor.chords.join(' ') === 'A D E A', aMajor.chords.join(' '));
+  assert(aMajor.bpm === '76' && aMajor.key === 'A' && aMajor.tonic === 'A' && aMajor.mode === 'major', JSON.stringify(aMajor));
+  assert(aMajor.range === '12' && aMajor.filter === 'pent' && aMajor.preset === 'false', 'A major acoustic used the C fingerstyle preset');
+  assert(aMajor.keyReadout === 'A major / F# minor', aMajor.keyReadout);
+  await clickLibrary(page, 'a-minor-mellow');
+  const aMinor = await state(page);
+  assert(aMinor.chords.join(' ') === 'Am F C G', aMinor.chords.join(' '));
+  assert(aMinor.bpm === '72' && aMinor.key === 'C' && aMinor.tonic === 'A' && aMinor.mode === 'minor', JSON.stringify(aMinor));
+  assert(aMinor.preset === 'false' && aMinor.keyReadout === 'C major / A minor', aMinor.keyReadout);
+  await page.click('[data-filter="major"]');
+  const aMinorHelp = await page.$eval('#filterHelp', node => node.textContent);
+  assert(aMinorHelp.includes('relative major of A minor'), aMinorHelp);
+  await page.click('[data-filter="pent"]');
+
+  await clickLibrary(page, 'with-or-without-you');
+  const u2 = await state(page);
+  await clickLibrary(page, 'summer-of-69');
+  const bryan = await state(page);
+  assert(u2.song === 'with-or-without-you' && bryan.song === 'summer-of-69', 'duplicate chords selected the same song');
+  assert(u2.chords.join(' ') === bryan.chords.join(' ') && bryan.chords.join(' ') === 'D A Bm G', bryan.chords.join(' '));
+  assert(bryan.pressed === 'summer-of-69' && bryan.label.includes("Summer of '69"), bryan.label);
+  await page.click('#play');
+  await waitFor(page, snap => /beat/.test(snap.status), 5000, 'play before song switch');
+  await clickLibrary(page, 'with-or-without-you');
+  const switched = await state(page);
+  assert(switched.song === 'with-or-without-you' && switched.chords.join(' ') === 'D A Bm G', switched.label);
+  assert(switched.intervals === 1, 'song switch while playing stacked schedulers: ' + switched.intervals);
+  assert(/beat/.test(switched.status), 'song switch stopped playback: ' + switched.status);
+  await page.click('#stop');
+  await waitFor(page, snap => snap.status === 'Ready' && snap.intervals === 0, 3000, 'stop after library switch');
+
+  await page.click('[data-library-filter="fingerstyle"]');
+  const fingerstyle = await state(page);
+  assert(fingerstyle.rowCount === 13 && fingerstyle.status === 'Ready', 'fingerstyle filter ' + fingerstyle.rowCount + ' ' + fingerstyle.status);
+  assert(fingerstyle.groups.every(group => group.label === 'C major'), fingerstyle.groups.map(group => group.label).join(','));
+  await page.click('[data-library-filter="progression"]');
+  const progressions = await state(page);
+  assert(progressions.rowCount === 8 && progressions.song === 'with-or-without-you', 'progression filter changed the selection');
+  await page.click('[data-library-filter="all"]');
+  await page.click('#libraryToggle');
+  const hiddenLibrary = await state(page);
+  assert(hiddenLibrary.libraryOpen === 'false' && hiddenLibrary.libraryTitle.includes('With or Without You'), hiddenLibrary.libraryTitle);
+  assert(await page.$eval('#libraryPanel', panel => panel.hidden), 'library panel stayed visible');
+  await page.click('#libraryToggle');
+  await page.focus('.libraryHeading[data-group="E major"]');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  const keyed = await state(page);
+  assert(keyed.song === 'dont-stop-believin' && keyed.status === 'Ready' && keyed.playDisabled === false, keyed.label + ' ' + keyed.status);
+
+  const sweep = await page.evaluate(() => {
+    const failures = [];
+    for (const entry of Fingerstyle.CATALOG) {
+      let row = document.querySelector('.libraryRow[data-song="' + entry.id + '"]');
+      if (!row) {
+        failures.push(entry.id + ' missing');
+        continue;
+      }
+      if (row.closest('[hidden]')) {
+        document.getElementById(row.closest('.libraryRows').getAttribute('aria-labelledby')).click();
+        row = document.querySelector('.libraryRow[data-song="' + entry.id + '"]');
+      }
+      row.click();
+      const opt = document.getElementById('progression').selectedOptions[0];
+      const chords = [...document.querySelectorAll('#chords .chord')].map(button => button.dataset.chord).join(',');
+      if (opt.dataset.song !== entry.id) failures.push(entry.id + ' selected ' + opt.dataset.song);
+      if (chords !== entry.chords.join(',')) failures.push(entry.id + ' chords ' + chords);
+      if (entry.tempo && document.getElementById('tempo').value !== String(entry.tempo)) failures.push(entry.id + ' tempo');
+      if (document.getElementById('status').textContent !== 'Ready' || document.getElementById('play').disabled) failures.push(entry.id + ' autoplayed');
+      const preset = document.getElementById('openPosition').getAttribute('aria-pressed') === 'true';
+      if (preset !== entry.fingerstyle) failures.push(entry.id + ' preset ' + preset);
+      if (opt.dataset.tonic !== entry.tonic || opt.dataset.mode !== entry.mode || opt.dataset.key !== entry.key) failures.push(entry.id + ' metadata');
+    }
+    return failures;
+  });
+  assert(sweep.length === 0, 'catalog sweep: ' + sweep.join(' | '));
+
   await page.setViewport({ width: 390, height: 844 });
   await selectBySong(page, 'folk-ballad-c');
   const mobile = await state(page);
@@ -352,16 +510,19 @@ try {
   const layout = await page.evaluate(() => {
     const button = document.getElementById('openPosition').getBoundingClientRect();
     const neck = document.getElementById('neck').getBoundingClientRect();
+    const rows = [...document.querySelectorAll('.libraryRow')].map(row => row.getBoundingClientRect().right);
     return {
       button: button.width > 40 && button.height > 20,
       neck: neck.width > 200 && neck.width <= window.innerWidth + 2,
       scroll: document.documentElement.scrollWidth,
-      inner: window.innerWidth
+      inner: window.innerWidth,
+      row: rows.length ? Math.max(...rows) : 0
     };
   });
   assert(layout.button, 'open-position control is not visible on mobile');
   assert(layout.neck, 'open-position neck does not fit the mobile width');
   assert(layout.scroll <= layout.inner + 24, 'mobile page overflow ' + layout.scroll + ' > ' + layout.inner);
+  assert(layout.row <= layout.inner + 2, 'library row wider than the phone ' + layout.row);
   await page.screenshot({ path: shots + '/fingerstyle-mobile.png', fullPage: true });
 
   await page.setViewport({ width: 1280, height: 900 });
