@@ -7,42 +7,26 @@ const require = createRequire(import.meta.url);
 const FS = require('../lib/fingerstyle.js');
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
-const EXISTING_OPTIONS = [
-  ['Practice progressions — G major / E minor', 'G,D,Em,C', 'G', '', 'Classic rock · G – D – Em – C'],
-  ['Practice progressions — G major / E minor', 'Em,C,G,D', 'G', '', 'Minor rock · Em – C – G – D'],
-  ['Practice progressions — G major / E minor', 'G,Em,C,D', 'G', '', 'Acoustic · G – Em – C – D'],
-  ['Song-inspired loops — original keys', 'E,B,C#m,A', 'E', '', "Journey · Don't Stop Believin' — E major"],
-  ['Song-inspired loops — original keys', 'D,A,Bm,G', 'D', '', 'U2 · With or Without You — D major'],
-  ['Song-inspired loops — original keys', 'D,A,Bm,G', 'D', '', "Bryan Adams · Summer of '69 — D major (practice loop)"],
-  ['Song-inspired loops — original keys', 'Em,C,D,Em', 'G', '', "Bon Jovi · Livin' on a Prayer — E minor (practice loop)"],
-  ['Song-inspired loops — original keys', 'G,D,C,G', 'G', '', 'Eagles · Take It Easy — G major (practice loop)'],
-  ['Song-inspired loops — original keys', 'Bm,F#,A,E,G,D,Em,F#', 'D', '74', 'Eagles · Hotel California — B minor (practice loop)'],
-  ['Song-inspired loops — original keys', 'D,C,G,D', 'G', '', 'Boston · More Than a Feeling — G major (practice loop)'],
-  ['Song-inspired loops — original keys', 'C,G,Am,F', 'C', '', 'CCR · Have You Ever Seen the Rain — C major (practice loop)'],
-  ['Song-inspired loops — original keys', 'B,G#m,E,F#', 'B', '', 'Journey · Faithfully — B major (practice loop)'],
-  ['Song-inspired loops — original keys', 'G,C,D,G', 'G', '', 'Country / folk · I–IV–V–I — G major'],
-  ['Song-inspired loops — original keys', 'Em,D,C,D', 'G', '', 'Arena rock · descending minor — E minor'],
-  ['Song-inspired loops — original keys', 'G,Em,Am,D', 'G', '', 'Ballad · I–vi–ii–V — G major']
+const MIGRATED = [
+  ['classic-rock', 'G,D,Em,C', 'G', 'G', 'major', '', 'Classic rock · G – D – Em – C'],
+  ['minor-rock', 'Em,C,G,D', 'G', 'E', 'minor', '', 'Minor rock · Em – C – G – D'],
+  ['acoustic-g', 'G,Em,C,D', 'G', 'G', 'major', '', 'Acoustic · G – Em – C – D'],
+  ['dont-stop-believin', 'E,B,C#m,A', 'E', 'E', 'major', '', "Journey · Don't Stop Believin' — E major"],
+  ['with-or-without-you', 'D,A,Bm,G', 'D', 'D', 'major', '', 'U2 · With or Without You — D major'],
+  ['summer-of-69', 'D,A,Bm,G', 'D', 'D', 'major', '', "Bryan Adams · Summer of '69 — D major (practice loop)"],
+  ['livin-on-a-prayer', 'Em,C,D,Em', 'G', 'E', 'minor', '', "Bon Jovi · Livin' on a Prayer — E minor (practice loop)"],
+  ['take-it-easy-g', 'G,D,C,G', 'G', 'G', 'major', '', 'Eagles · Take It Easy — G major (practice loop)'],
+  ['hotel-california', 'Bm,F#,A,E,G,D,Em,F#', 'D', 'B', 'minor', '74', 'Eagles · Hotel California — B minor (practice loop)'],
+  ['more-than-a-feeling', 'D,C,G,D', 'G', 'G', 'major', '', 'Boston · More Than a Feeling — G major (practice loop)'],
+  ['ccr-have-you-ever-seen-the-rain', 'C,G,Am,F', 'C', 'C', 'major', '', 'CCR · Have You Ever Seen the Rain — C major (practice loop)'],
+  ['faithfully', 'B,G#m,E,F#', 'B', 'B', 'major', '', 'Journey · Faithfully — B major (practice loop)'],
+  ['country-folk-g', 'G,C,D,G', 'G', 'G', 'major', '', 'Country / folk · I–IV–V–I — G major'],
+  ['arena-rock', 'Em,D,C,D', 'G', 'E', 'minor', '', 'Arena rock · descending minor — E minor'],
+  ['ballad-g', 'G,Em,Am,D', 'G', 'G', 'major', '', 'Ballad · I–vi–ii–V — G major']
 ];
 
-function attrs(source) {
-  const out = {};
-  for (const match of source.matchAll(/([\w:-]+)="([^"]*)"/g)) out[match[1]] = match[2];
-  return out;
-}
-
-function progressionOptions() {
-  const select = html.match(/<select id="progression">([\s\S]*?)<\/select>/);
-  assert.ok(select, 'progression select exists');
-  const groups = [];
-  for (const group of select[1].matchAll(/<optgroup label="([^"]+)">([\s\S]*?)<\/optgroup>/g)) {
-    const options = [];
-    for (const option of group[2].matchAll(/<option\b([^>]*)>([^<]*)<\/option>/g)) {
-      options.push({ ...attrs(option[1]), label: option[2] });
-    }
-    groups.push({ label: group[1], options });
-  }
-  return groups;
+function catalogRow(entry) {
+  return [entry.id, entry.chords.join(','), entry.key, entry.tonic, entry.mode, entry.tempo ? String(entry.tempo) : '', entry.label];
 }
 
 function contextFor(chord, tonicPc) {
@@ -54,49 +38,185 @@ function contextFor(chord, tonicPc) {
   };
 }
 
-test('existing dropdown options stay in place with their keys and tempos', () => {
-  const groups = progressionOptions();
-  const flat = groups.flatMap(group => group.options.map(option => [group.label, option.value, option['data-key'], option['data-tempo'] || '', option.label]));
-  assert.deepEqual(flat.slice(0, EXISTING_OPTIONS.length), EXISTING_OPTIONS);
-  const takeItEasy = flat.filter(row => row[4].includes('Take It Easy'));
-  assert.deepEqual(takeItEasy.map(row => row[1]), ['G,D,C,G', 'C,G,F,C']);
-  const hotel = flat.find(row => row[4].includes('Hotel California'));
-  assert.equal(hotel[1], 'Bm,F#,A,E,G,D,Em,F#');
-  assert.equal(hotel[2], 'D');
-  assert.equal(hotel[3], '74');
+test('migrated entries keep their chords, relative-major keys, and tempos', () => {
+  const rows = FS.CATALOG.map(catalogRow);
+  assert.deepEqual(rows.slice(0, MIGRATED.length), MIGRATED);
+  const takeItEasy = FS.CATALOG.filter(entry => entry.label.includes('Take It Easy'));
+  assert.deepEqual(takeItEasy.map(entry => entry.chords.join(',')), ['G,D,C,G', 'C,G,F,C']);
+  assert.deepEqual(takeItEasy.map(entry => entry.id), ['take-it-easy-g', 'take-it-easy-c']);
+  assert.equal(takeItEasy[0].fingerstyle, false);
+  assert.equal(takeItEasy[1].fingerstyle, true);
+  const hotel = FS.CATALOG.find(entry => entry.label.includes('Hotel California'));
+  assert.equal(hotel.chords.join(','), 'Bm,F#,A,E,G,D,Em,F#');
+  assert.equal(hotel.key, 'D');
+  assert.equal(hotel.tonic, 'B');
+  assert.equal(hotel.mode, 'minor');
+  assert.equal(hotel.tempo, 74);
+  const ids = FS.CATALOG.map(entry => entry.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(html.includes('<optgroup'), false);
+  assert.match(html, /<select id="progression"/);
+  assert.match(html, /fillProgressionSelect/);
+  assert.match(html, /Fingerstyle\.CATALOG/);
+  assert.match(html, /option\.selected = true/);
+  assert.equal(html.includes("$('progression').value ="), false);
 });
 
-test('C major fingerstyle loops are a separate group of six triad exercises', () => {
-  const group = progressionOptions().find(item => item.label === 'C major — acoustic & fingerstyle practice');
-  assert.ok(group, 'optgroup exists');
-  assert.equal(group.options.length, FS.PRACTICE_LOOPS.length);
-  group.options.forEach((option, index) => {
-    const loop = FS.PRACTICE_LOOPS[index];
-    assert.equal(option.label, loop.label);
-    assert.equal(option.value, loop.chords.join(','));
-    assert.equal(option['data-key'], 'C');
-    assert.equal(option['data-tonic'], 'C');
-    assert.equal(option['data-mode'], 'major');
-    assert.equal(option['data-tempo'], String(loop.tempo));
-    assert.equal(option['data-song'], loop.song);
-    assert.equal(option['data-practice'], 'c-major-fingerstyle');
+test('original C fingerstyle loops stay intact and the new loops join C major', () => {
+  assert.equal(FS.PRACTICE_LOOPS.length, 6);
+  FS.PRACTICE_LOOPS.forEach(loop => {
+    const entry = FS.CATALOG.find(item => item.id === loop.song);
+    assert.equal(entry.label, loop.label);
+    assert.deepEqual(entry.chords, loop.chords);
+    assert.equal(entry.key, 'C');
+    assert.equal(entry.tonic, 'C');
+    assert.equal(entry.mode, 'major');
+    assert.equal(entry.tempo, loop.tempo);
+    assert.equal(entry.practice, 'c-major-fingerstyle');
+    assert.equal(entry.fingerstyle, true);
     assert.equal(loop.chords.includes('G7'), false);
     assert.ok(loop.tempo >= 64 && loop.tempo <= 84);
   });
-  const songs = group.options.map(option => option['data-song']);
+  const added = [
+    ['dust-in-the-wind-c', 'Kansas · Dust in the Wind — C practice', ['C', 'G', 'Am', 'Dm'], 68, 'steady alternating thumb, C/Am transitions'],
+    ['landslide-c', 'Fleetwood Mac · Landslide — C practice', ['C', 'G', 'Am', 'G'], 70, 'even Travis picking and descending bass preparation'],
+    ['the-boxer-c', 'Simon & Garfunkel · The Boxer — C practice', ['C', 'Am', 'G', 'F'], 76, 'independent thumb and changing open grips'],
+    ['sunshine-on-my-shoulders-c', 'John Denver · Sunshine on My Shoulders — C practice', ['C', 'Dm', 'Em', 'F'], 68, 'gentle ascending harmony'],
+    ['fire-and-rain-c', 'James Taylor · Fire and Rain — C practice', ['F', 'Dm', 'G', 'C'], 68, 'gentle fingerpicked cadence'],
+    ['ill-have-to-say-c', "Jim Croce · I'll Have to Say I Love You in a Song — C practice", ['C', 'Em', 'Dm', 'G'], 74, 'melodic chord-tone targeting']
+  ];
+  for (const [id, label, chords, tempo, focus] of added) {
+    const entry = FS.CATALOG.find(item => item.id === id);
+    assert.equal(entry.label, label);
+    assert.deepEqual(entry.chords, chords);
+    assert.equal(entry.tempo, tempo);
+    assert.equal(entry.focus, focus);
+    assert.equal(entry.tonic, 'C');
+    assert.equal(entry.mode, 'major');
+    assert.equal(entry.key, 'C');
+    assert.equal(entry.fingerstyle, true);
+    assert.equal(entry.practice, 'c-major-fingerstyle');
+    assert.equal(entry.kind, 'fingerstyle');
+  }
+  const songs = FS.CATALOG.filter(entry => entry.practice === 'c-major-fingerstyle').map(entry => entry.id);
   assert.equal(new Set(songs).size, songs.length);
   assert.ok(songs.includes('take-it-easy-c'));
   assert.equal(songs.includes('take-it-easy-g'), false);
 });
 
-test('CCR keeps its C progression and is marked for the open-position preset', () => {
-  const ccr = progressionOptions().flatMap(group => group.options).find(option => option.label.startsWith('CCR ·'));
-  assert.equal(ccr.value, 'C,G,Am,F');
-  assert.equal(ccr['data-key'], 'C');
-  assert.equal(ccr['data-song'], 'ccr-have-you-ever-seen-the-rain');
-  assert.equal(ccr['data-tempo'], undefined);
-  assert.ok(FS.OPEN_POSITION_SONGS.includes(ccr['data-song']));
+test('key groups follow sounding tonic and mode, and new keys appear from data', () => {
+  const groups = FS.groupCatalog(FS.CATALOG);
+  assert.deepEqual(groups.map(group => group.label + ':' + group.entries.length), [
+    'C major:13', 'D major:2', 'E major:1', 'G major:6', 'A major:1', 'B major:1', 'E minor:3', 'A minor:1', 'B minor:1'
+  ]);
+  assert.equal(FS.CATALOG.length, 29);
+  const byLabel = Object.fromEntries(groups.map(group => [group.label, group.entries.map(entry => entry.id)]));
+  assert.deepEqual(byLabel['C major'], [
+    'ccr-have-you-ever-seen-the-rain',
+    'leaving-on-a-jet-plane-c',
+    'peaceful-easy-feeling-c',
+    'take-it-easy-c',
+    'folk-ballad-c',
+    'melodic-ballad-c',
+    'turnaround-c',
+    'dust-in-the-wind-c',
+    'landslide-c',
+    'the-boxer-c',
+    'sunshine-on-my-shoulders-c',
+    'fire-and-rain-c',
+    'ill-have-to-say-c'
+  ]);
+  assert.deepEqual(byLabel['E minor'], ['minor-rock', 'livin-on-a-prayer', 'arena-rock']);
+  assert.deepEqual(byLabel['B minor'], ['hotel-california']);
+  assert.deepEqual(byLabel['D major'], ['with-or-without-you', 'summer-of-69']);
+  assert.equal(byLabel['D major'].includes('hotel-california'), false);
+  const aMajor = FS.CATALOG.find(entry => entry.id === 'a-major-acoustic');
+  const aMinor = FS.CATALOG.find(entry => entry.id === 'a-minor-mellow');
+  assert.deepEqual(aMajor.chords, ['A', 'D', 'E', 'A']);
+  assert.equal(aMajor.tempo, 76);
+  assert.equal(aMajor.key, 'A');
+  assert.equal(aMajor.mode, 'major');
+  assert.equal(aMajor.fingerstyle, false);
+  assert.equal(aMajor.kind, 'progression');
+  assert.deepEqual(aMinor.chords, ['Am', 'F', 'C', 'G']);
+  assert.equal(aMinor.tempo, 72);
+  assert.equal(aMinor.key, 'C');
+  assert.equal(aMinor.tonic, 'A');
+  assert.equal(aMinor.mode, 'minor');
+  assert.equal(aMinor.fingerstyle, false);
+  const withProbe = FS.CATALOG.concat([{
+    id: 'f-major-probe',
+    label: 'F major probe',
+    title: 'F major probe',
+    artist: '',
+    kind: 'progression',
+    tonic: 'F',
+    mode: 'major',
+    key: 'F',
+    chords: ['F', 'C', 'G', 'F'],
+    tempo: 80,
+    fingerstyle: false,
+    practice: '',
+    focus: ''
+  }]);
+  const labels = FS.groupCatalog(withProbe).map(group => group.label);
+  assert.ok(labels.includes('F major'));
+  assert.equal(labels.filter(label => label === 'F major').length, 1);
+  assert.equal(groups.some(group => group.label === 'F major'), false);
+  assert.equal(groups.some(group => group.entries.length === 0), false);
+});
+
+test('search and filters do not depend on chord text, and duplicate progressions stay distinct', () => {
+  const u2 = FS.CATALOG.find(entry => entry.id === 'with-or-without-you');
+  const bryan = FS.CATALOG.find(entry => entry.id === 'summer-of-69');
+  assert.deepEqual(u2.chords, bryan.chords);
+  assert.notEqual(u2.id, bryan.id);
+  assert.equal(FS.libraryVisible(bryan, 'all', 'bryan adams'), true);
+  assert.equal(FS.libraryVisible(u2, 'all', 'bryan adams'), false);
+  assert.equal(FS.libraryVisible(u2, 'song', ''), true);
+  assert.equal(FS.libraryVisible(u2, 'fingerstyle', ''), false);
+  assert.equal(FS.libraryVisible(u2, 'progression', ''), false);
+  const dust = FS.CATALOG.find(entry => entry.id === 'dust-in-the-wind-c');
+  assert.equal(FS.libraryVisible(dust, 'fingerstyle', 'kansas'), true);
+  assert.equal(FS.libraryVisible(dust, 'song', 'kansas'), false);
+  assert.equal(FS.libraryVisible(dust, 'all', 'dust'), true);
+  const aMajor = FS.CATALOG.find(entry => entry.id === 'a-major-acoustic');
+  assert.equal(FS.libraryVisible(aMajor, 'progression', 'a major'), true);
+  assert.equal(FS.libraryVisible(aMajor, 'fingerstyle', ''), false);
+  const visible = FS.CATALOG.filter(entry => FS.libraryVisible(entry, 'all', 'hotel'));
+  assert.deepEqual(visible.map(entry => entry.id), ['hotel-california']);
+});
+
+test('CCR keeps its C progression and the open-position preset comes from catalog flags', () => {
+  const ccr = FS.CATALOG.find(entry => entry.id === 'ccr-have-you-ever-seen-the-rain');
+  assert.deepEqual(ccr.chords, ['C', 'G', 'Am', 'F']);
+  assert.equal(ccr.key, 'C');
+  assert.equal(ccr.tempo, null);
+  assert.equal(ccr.fingerstyle, true);
+  assert.deepEqual(FS.OPEN_POSITION_SONGS, FS.CATALOG.filter(entry => entry.fingerstyle).map(entry => entry.id));
+  assert.equal(FS.OPEN_POSITION_SONGS.length, 13);
+  assert.ok(FS.OPEN_POSITION_SONGS.includes(ccr.id));
   for (const loop of FS.PRACTICE_LOOPS) assert.ok(FS.OPEN_POSITION_SONGS.includes(loop.song));
+  for (const id of ['dust-in-the-wind-c', 'landslide-c', 'the-boxer-c', 'sunshine-on-my-shoulders-c', 'fire-and-rain-c', 'ill-have-to-say-c']) {
+    assert.ok(FS.OPEN_POSITION_SONGS.includes(id));
+  }
+  assert.equal(FS.OPEN_POSITION_SONGS.includes('a-major-acoustic'), false);
+  assert.equal(FS.OPEN_POSITION_SONGS.includes('a-minor-mellow'), false);
+  assert.equal(FS.OPEN_POSITION_SONGS.includes('hotel-california'), false);
+  assert.equal(FS.OPEN_POSITION_SONGS.includes('take-it-easy-g'), false);
+  const blurb = FS.fingerstylePresetBlurb();
+  assert.match(blurb, /13 fingerstyle loops in the library/);
+  assert.equal(blurb.includes('six'), false);
+  assert.match(html, /Fingerstyle\.fingerstylePresetBlurb/);
+  assert.match(html, /dataset\.mode !== 'minor'/);
+  assert.equal(/minor\/i\.test\(opt\.textContent\)/.test(html), false);
+  assert.match(html, /id="songLibrary"/);
+  assert.match(html, /id="librarySearch"/);
+  assert.match(html, /aria-expanded/);
+  assert.match(html, /aria-current/);
+  assert.match(html, /data-library-filter="fingerstyle"/);
+  assert.match(FS.FINGERSTYLE_CONTEXT_TIP, /alternating bass/);
+  assert.match(FS.FINGERSTYLE_CONTEXT_TIP, /generic backing pattern/);
 });
 
 test('range presets keep 0–12 and 0–24 and add an inclusive 0–5 option', () => {
@@ -108,6 +228,7 @@ test('range presets keep 0–12 and 0–24 and add an inclusive 0–5 option', (
   assert.match(html, /Full major scale/);
   assert.match(html, /id="openPosition"/);
   assert.match(html, /src="lib\/fingerstyle\.js"/);
+  assert.equal(html.includes('The six C major fingerstyle loops'), false);
   assert.match(html, /Fingerstyle\.toneRole/);
   assert.match(html, /Fingerstyle\.colorForRole/);
   assert.match(html, /function schedule\(/);

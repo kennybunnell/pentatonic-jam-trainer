@@ -37,7 +37,32 @@ svg{display:block;min-width:730px;width:100%;height:auto}
 label{display:inline-flex;align-items:center;gap:8px;max-width:100%}
 select{max-width:100%;min-width:0}
 .group,.setup,.panel{min-width:0}
-#progression{width:min(100%, 520px)}
+.songGroup{position:relative}
+.libraryHead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.libraryCurrent{min-width:0}
+.libraryKicker{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#a8b6cb}
+.libraryCurrent strong{display:block;font-size:15px;line-height:1.35}
+.libraryCurrentMeta{display:block;color:#d6e2f0;font-size:13px;line-height:1.35}
+#libraryToggle{flex:0 0 auto}
+.libraryPanel{margin-top:10px}
+.libraryTools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+#librarySearch{width:100%;box-sizing:border-box;background:#25364d;color:#fff;border:1px solid #5a6d89;border-radius:8px;padding:8px 10px}
+.libraryFilters{display:flex;flex-wrap:wrap;gap:6px}
+.libraryFilter{background:#25364d;border:2px solid #53647d;padding:6px 10px}
+.libraryFilter[aria-pressed="true"]{border-color:#fbbf24;background:#425270}
+.libraryGroups{display:flex;flex-direction:column;gap:6px;max-height:min(46vh, 380px);overflow:auto}
+.libraryHeading,.libraryRow{width:100%;text-align:left}
+.libraryHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#24344c;font-weight:700}
+.libraryHeading span:first-child{min-width:0}
+.libraryCount{flex:0 0 auto;background:#152238;border-radius:999px;padding:2px 8px;font-size:12px}
+.libraryRows{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px}
+.libraryRow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#2a3a50;border:2px solid transparent;padding:8px 10px}
+.libraryRow[aria-pressed="true"]{border-color:#fbbf24;background:#3e5474}
+.libraryName{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.libraryMeta{color:#d6e2f0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.libraryEmpty{margin:8px 0}
+.libraryHeading:focus-visible,.libraryRow:focus-visible,.libraryFilter:focus-visible,#librarySearch:focus-visible,#libraryToggle:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 input[type=range]{width:130px}
 small,.hint{color:#b9c6d8}
 #status{font-weight:bold;color:#a6f3ca}
@@ -68,7 +93,13 @@ small,.hint{color:#b9c6d8}
 .boxBtn{min-width:110px}
 .boxBtn.active{background:#116d54;border-color:#a7f3d0}
 .noteLine{font-size:18px;color:#fde68a;font-weight:700}
-@media(max-width:900px){.setup,.nowbar{grid-template-columns:1fr}.nowActions{justify-content:flex-start}}
+@media(max-width:900px){
+  .setup,.nowbar{grid-template-columns:1fr}
+  .nowbar{position:static}
+  .nowActions{justify-content:flex-start}
+  .libraryGroups{max-height:none}
+}
+.libraryHeading,.libraryRow,#librarySearch,.libraryFilter,#libraryToggle{scroll-margin-top:12px}
 @media(max-width:600px){body{padding:12px}.chord{padding:10px;font-size:19px}.nowChord{font-size:32px}h1{font-size:1.45rem}}
 </style>
 </head>
@@ -100,41 +131,35 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="setup">
-    <div class="group">
-      <p class="groupLabel">Song</p>
-      <div class="controls">
-        <label>Loop / song <select id="progression">
-          <optgroup label="Practice progressions — G major / E minor">
-            <option value="G,D,Em,C" data-key="G">Classic rock · G – D – Em – C</option>
-            <option value="Em,C,G,D" data-key="G">Minor rock · Em – C – G – D</option>
-            <option value="G,Em,C,D" data-key="G">Acoustic · G – Em – C – D</option>
-          </optgroup>
-          <optgroup label="Song-inspired loops — original keys">
-            <option value="E,B,C#m,A" data-key="E">Journey · Don't Stop Believin' — E major</option>
-            <option value="D,A,Bm,G" data-key="D">U2 · With or Without You — D major</option>
-            <option value="D,A,Bm,G" data-key="D">Bryan Adams · Summer of '69 — D major (practice loop)</option>
-            <option value="Em,C,D,Em" data-key="G">Bon Jovi · Livin' on a Prayer — E minor (practice loop)</option>
-            <option value="G,D,C,G" data-key="G">Eagles · Take It Easy — G major (practice loop)</option>
-            <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tempo="74">Eagles · Hotel California — B minor (practice loop)</option>
-            <option value="D,C,G,D" data-key="G">Boston · More Than a Feeling — G major (practice loop)</option>
-            <option value="C,G,Am,F" data-key="C" data-song="ccr-have-you-ever-seen-the-rain">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
-            <option value="B,G#m,E,F#" data-key="B">Journey · Faithfully — B major (practice loop)</option>
-            <option value="G,C,D,G" data-key="G">Country / folk · I–IV–V–I — G major</option>
-            <option value="Em,D,C,D" data-key="G">Arena rock · descending minor — E minor</option>
-            <option value="G,Em,Am,D" data-key="G">Ballad · I–vi–ii–V — G major</option>
-          </optgroup>
-          <optgroup label="C major — acoustic & fingerstyle practice">
-            <option value="C,F,C,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="72" data-song="leaving-on-a-jet-plane-c" data-practice="c-major-fingerstyle">John Denver · Leaving on a Jet Plane — C practice</option>
-            <option value="C,Dm,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="76" data-song="peaceful-easy-feeling-c" data-practice="c-major-fingerstyle">Eagles · Peaceful Easy Feeling — C practice</option>
-            <option value="C,G,F,C" data-key="C" data-tonic="C" data-mode="major" data-tempo="84" data-song="take-it-easy-c" data-practice="c-major-fingerstyle">Eagles · Take It Easy — C practice</option>
-            <option value="C,Am,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="68" data-song="folk-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Folk ballad — C</option>
-            <option value="C,Em,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="melodic-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Melodic ballad — C</option>
-            <option value="C,Am,Dm,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="turnaround-c" data-practice="c-major-fingerstyle">Fingerstyle · Turnaround — C</option>
-          </optgroup>
-        </select></label>
+    <div class="group songGroup">
+      <p class="groupLabel">Song library</p>
+      <div id="songLibrary">
+        <div class="libraryHead">
+          <div class="libraryCurrent" id="libraryCurrent">
+            <span class="libraryKicker">Now selected</span>
+            <strong id="libraryCurrentTitle">Classic rock · G – D – Em – C</strong>
+            <span class="libraryCurrentMeta" id="libraryCurrentMeta">G – D – Em – C · G major · Exercise</span>
+          </div>
+          <button id="libraryToggle" type="button" aria-expanded="true" aria-controls="libraryPanel">Hide library</button>
+        </div>
+        <div id="libraryPanel" class="libraryPanel">
+          <div class="libraryTools">
+            <input id="librarySearch" type="search" placeholder="Search title or artist" aria-label="Search title or artist" autocomplete="off">
+            <div class="libraryFilters" role="group" aria-label="Filter the song library">
+              <button type="button" class="libraryFilter" data-library-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="libraryFilter" data-library-filter="fingerstyle" aria-pressed="false">Fingerstyle</button>
+              <button type="button" class="libraryFilter" data-library-filter="song" aria-pressed="false">Songs</button>
+              <button type="button" class="libraryFilter" data-library-filter="progression" aria-pressed="false">Progressions</button>
+            </div>
+          </div>
+          <div id="libraryGroups" class="libraryGroups"></div>
+        </div>
+      </div>
+      <select id="progression" class="srOnly" aria-hidden="true" tabindex="-1"></select>
+      <div class="controls" style="margin-top:10px">
         <button id="openPosition" type="button" class="practiceBtn" aria-pressed="false">Open-position fingerstyle</button>
       </div>
-      <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.</p>
+      <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad.</p>
       <p class="hint" id="songDisclaimer" hidden></p>
       <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
     </div>
@@ -1097,8 +1122,8 @@ $('stop').onclick = () => {
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
 function minorContextLabel() {
   const opt = $('progression').selectedOptions[0];
-  if (!opt || !/minor/i.test(opt.textContent)) return '';
-  return chrom[mod(4 + keyShift)] + ' minor';
+  if (!opt || opt.dataset.mode !== 'minor') return '';
+  return opt.dataset.tonic + ' minor';
 }
 function wantsOpenPosition(opt) {
   return !!(opt && Fingerstyle.OPEN_POSITION_SONGS.includes(opt.dataset.song));
@@ -1110,9 +1135,11 @@ function updateOpenPositionUi() {
   btn.textContent = openPosition.active ? 'Open-position fingerstyle · on' : 'Open-position fingerstyle';
   $('openPositionHelp').textContent = openPosition.active
     ? 'Frets 0–5, full major scale, acoustic guitar, arpeggiated ballad, light percussion, original key, no capo. Tempo, mix, style, range, and filters stay adjustable. Click again to restore the previous neck and filters.'
-    : 'One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.';
+    : Fingerstyle.fingerstylePresetBlurb();
   const opt = $('progression').selectedOptions[0];
-  const disclaimer = opt && opt.dataset.practice === 'c-major-fingerstyle' ? Fingerstyle.PRACTICE_DISCLAIMER : '';
+  const disclaimer = opt && opt.dataset.practice === 'c-major-fingerstyle'
+    ? Fingerstyle.PRACTICE_DISCLAIMER + ' ' + Fingerstyle.FINGERSTYLE_CONTEXT_TIP
+    : '';
   $('songDisclaimer').hidden = !disclaimer;
   $('songDisclaimer').textContent = disclaimer;
   $('fingerHint').textContent = openPosition.active
@@ -1186,6 +1213,165 @@ function updateGuidedAvailability() {
     setText('leadReadout', 'Choose Start guided melody, or Next note to practice without audio.');
   }
 }
+const libraryUi = { open: true, filter: 'all', query: '', expanded: new Set() };
+function selectedCatalogEntry() {
+  const opt = $('progression').selectedOptions[0];
+  return opt ? Fingerstyle.CATALOG.find(entry => entry.id === opt.dataset.song) : null;
+}
+function fillProgressionSelect() {
+  const select = $('progression');
+  const previous = select.selectedOptions[0] && select.selectedOptions[0].dataset.song;
+  select.replaceChildren();
+  for (const entry of Fingerstyle.CATALOG) {
+    const option = document.createElement('option');
+    option.value = entry.chords.join(',');
+    option.textContent = entry.label;
+    option.dataset.key = entry.key;
+    option.dataset.tonic = entry.tonic;
+    option.dataset.mode = entry.mode;
+    option.dataset.song = entry.id;
+    option.dataset.kind = entry.kind;
+    if (entry.tempo) option.dataset.tempo = String(entry.tempo);
+    if (entry.practice) option.dataset.practice = entry.practice;
+    if (entry.fingerstyle) option.dataset.fingerstyle = 'true';
+    option.selected = entry.id === previous;
+    select.appendChild(option);
+  }
+  if (![...select.options].some(option => option.selected) && select.options[0]) select.options[0].selected = true;
+}
+function libraryBadge(entry) {
+  if (entry.kind === 'progression') return 'Exercise';
+  if (entry.fingerstyle && !entry.artist) return 'Fingerstyle exercise';
+  return 'Song practice';
+}
+function libraryMeta(entry) {
+  const parts = [entry.chords.join(' – '), entry.tonic + ' ' + entry.mode];
+  if (entry.tempo) parts.push(entry.tempo + ' BPM');
+  parts.push(libraryBadge(entry));
+  return parts.join(' · ');
+}
+function libraryEscape(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function visibleLibraryGroups() {
+  return Fingerstyle.groupCatalog(Fingerstyle.CATALOG.filter(entry => Fingerstyle.libraryVisible(entry, libraryUi.filter, libraryUi.query)));
+}
+function renderLibraryGroups() {
+  const host = $('libraryGroups');
+  const selected = selectedCatalogEntry();
+  if (libraryUi.expanded.size === 0 && selected) libraryUi.expanded.add(selected.tonic + ' ' + selected.mode);
+  const groups = visibleLibraryGroups();
+  if (!groups.length) {
+    host.innerHTML = '<p class="hint libraryEmpty">No songs match that search.</p>';
+    return;
+  }
+  host.innerHTML = groups.map(group => {
+    const key = group.tonic + ' ' + group.mode;
+    const expanded = libraryUi.expanded.has(key);
+    const gid = 'library-group-' + group.tonic + '-' + group.mode;
+    const rows = group.entries.map(entry => {
+      const on = !!(selected && selected.id === entry.id);
+      const focus = entry.focus ? ' title="' + libraryEscape(entry.focus) + '"' : '';
+      return '<button type="button" class="libraryRow" data-song="' + libraryEscape(entry.id) + '" aria-pressed="' + on + '"' + (on ? ' aria-current="true"' : '') + focus + '><span class="libraryName">' + libraryEscape(entry.label) + '</span><span class="libraryMeta">' + libraryEscape(libraryMeta(entry)) + '</span></button>';
+    }).join('');
+    return '<section class="libraryGroup"><button type="button" class="libraryHeading" id="' + gid + '-heading" data-group="' + libraryEscape(key) + '" aria-expanded="' + expanded + '" aria-controls="' + gid + '"><span>' + libraryEscape(group.label) + '</span><span class="libraryCount">' + group.entries.length + '</span></button><div class="libraryRows" id="' + gid + '" role="region" aria-labelledby="' + gid + '-heading"' + (expanded ? '' : ' hidden') + '>' + rows + '</div></section>';
+  }).join('');
+}
+function syncLibrary() {
+  const entry = selectedCatalogEntry();
+  if (entry) {
+    setText('libraryCurrentTitle', entry.label);
+    setText('libraryCurrentMeta', libraryMeta(entry));
+  }
+  const toggle = $('libraryToggle');
+  toggle.setAttribute('aria-expanded', String(libraryUi.open));
+  toggle.textContent = libraryUi.open ? 'Hide library' : 'Show library';
+  $('libraryPanel').hidden = !libraryUi.open;
+  document.querySelectorAll('[data-library-filter]').forEach(button => {
+    const on = button.dataset.libraryFilter === libraryUi.filter;
+    button.setAttribute('aria-pressed', String(on));
+  });
+  renderLibraryGroups();
+}
+function revealMatchingGroups() {
+  for (const group of visibleLibraryGroups()) libraryUi.expanded.add(group.tonic + ' ' + group.mode);
+}
+function chooseCatalog(id) {
+  const select = $('progression');
+  const option = [...select.options].find(item => item.dataset.song === id);
+  if (!option) return;
+  const entry = Fingerstyle.CATALOG.find(item => item.id === id);
+  if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
+  if (option.selected) {
+    syncLibrary();
+    return;
+  }
+  option.selected = true;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function visibleLibraryButtons() {
+  return [...$('libraryGroups').querySelectorAll('button')].filter(button => !button.closest('[hidden]'));
+}
+$('libraryGroups').addEventListener('click', event => {
+  const heading = event.target.closest('.libraryHeading');
+  if (heading) {
+    const key = heading.dataset.group;
+    if (libraryUi.expanded.has(key)) libraryUi.expanded.delete(key);
+    else libraryUi.expanded.add(key);
+    const focusId = heading.id;
+    renderLibraryGroups();
+    const next = document.getElementById(focusId);
+    if (next) next.focus();
+    return;
+  }
+  const row = event.target.closest('.libraryRow');
+  if (row) chooseCatalog(row.dataset.song);
+});
+$('libraryGroups').addEventListener('keydown', event => {
+  const current = event.target.closest('button');
+  if (!current || !$('libraryGroups').contains(current)) return;
+  const items = visibleLibraryButtons();
+  const index = items.indexOf(current);
+  if (index < 0) return;
+  if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && current.classList.contains('libraryHeading')) {
+    event.preventDefault();
+    const key = current.dataset.group;
+    const shouldOpen = event.key === 'ArrowRight';
+    if (libraryUi.expanded.has(key) === shouldOpen) return;
+    if (shouldOpen) libraryUi.expanded.add(key);
+    else libraryUi.expanded.delete(key);
+    const focusId = current.id;
+    renderLibraryGroups();
+    const heading = document.getElementById(focusId);
+    if (heading) heading.focus();
+    return;
+  }
+  let next = -1;
+  if (event.key === 'ArrowDown') next = Math.min(index + 1, items.length - 1);
+  else if (event.key === 'ArrowUp') next = Math.max(index - 1, 0);
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = items.length - 1;
+  else return;
+  event.preventDefault();
+  items[next].focus();
+});
+$('librarySearch').addEventListener('input', () => {
+  libraryUi.query = $('librarySearch').value;
+  revealMatchingGroups();
+  syncLibrary();
+});
+document.querySelectorAll('[data-library-filter]').forEach(button => {
+  button.addEventListener('click', () => {
+    libraryUi.filter = button.dataset.libraryFilter;
+    revealMatchingGroups();
+    syncLibrary();
+  });
+});
+$('libraryToggle').onclick = () => {
+  libraryUi.open = !libraryUi.open;
+  syncLibrary();
+  $('libraryToggle').focus();
+};
 $('progression').onchange = () => {
   labStop();
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
@@ -1197,6 +1383,8 @@ $('progression').onchange = () => {
     $('tempo').value = songTempo;
     setText('bpm', songTempo + ' BPM');
   }
+  const entry = selectedCatalogEntry();
+  if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
   refreshHarmony();
   syncOpenPosition(opt);
   showBoxes();
@@ -1205,6 +1393,7 @@ $('progression').onchange = () => {
   neck();
   drawLeadSteps();
   updateGuidedAvailability();
+  syncLibrary();
 };
 $('openPosition').onclick = () => {
   if (openPosition.active) leaveOpenPosition();
@@ -1448,6 +1637,7 @@ $('handTempo').oninput = () => {
   if (labRunning) { labStop(); $('labPlay').click(); }
 };
 
+fillProgressionSelect();
 refreshHarmony();
 showBoxes();
 labChordButtons();
@@ -1455,6 +1645,8 @@ applyFilter('pent');
 paintTransport();
 neck();
 drawLeadSteps();
+updateOpenPositionUi();
+syncLibrary();
 </script>
 </body>
 </html>
