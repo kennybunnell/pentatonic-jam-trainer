@@ -1,0 +1,11 @@
+{
+  "name": "pentatonic-jam-trainer",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/fingerstyle.test.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "24.36.1"
+  }
+}
