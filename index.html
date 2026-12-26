@@ -50,6 +50,12 @@ select{max-width:100%;min-width:0}
 .libraryFilters{display:flex;flex-wrap:wrap;gap:6px}
 .libraryFilter{background:#25364d;border:2px solid #53647d;padding:6px 10px}
 .libraryFilter[aria-pressed="true"]{border-color:#fbbf24;background:#425270}
+.modeRow,.sourceRow,.loopHud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.modeBtn[aria-pressed="true"],.sourceBtn[aria-pressed="true"]{border-color:#fbbf24;background:#425270}
+.loopHud{background:#152238;border-radius:10px;padding:10px 12px}
+.loopHud strong{font-size:18px}
+.gateNote{color:#fde68a;font-weight:700}
+.resyncNote{color:#fdba74;font-weight:700}
 .libraryGroups{display:flex;flex-direction:column;gap:6px;max-height:min(46vh, 380px);overflow:auto}
 .libraryHeading,.libraryRow{width:100%;text-align:left}
 .libraryHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#24344c;font-weight:700}
@@ -99,7 +105,7 @@ small,.hint{color:#b9c6d8}
   .nowActions{justify-content:flex-start}
   .libraryGroups{max-height:none}
 }
-.libraryHeading,.libraryRow,#librarySearch,.libraryFilter,#libraryToggle{scroll-margin-top:12px}
+.libraryHeading,.libraryRow,#librarySearch,.libraryFilter,#libraryToggle,.boxBtn,.filterBtn,.modeBtn,#startVisual,#play,#stop,#sourceInternal,#sourceExternal,#range{scroll-margin-top:250px}
 @media(max-width:600px){body{padding:12px}.chord{padding:10px;font-size:19px}.nowChord{font-size:32px}h1{font-size:1.45rem}}
 </style>
 </head>
@@ -150,6 +156,7 @@ small,.hint{color:#b9c6d8}
               <button type="button" class="libraryFilter" data-library-filter="fingerstyle" aria-pressed="false">Fingerstyle</button>
               <button type="button" class="libraryFilter" data-library-filter="song" aria-pressed="false">Songs</button>
               <button type="button" class="libraryFilter" data-library-filter="progression" aria-pressed="false">Progressions</button>
+              <button type="button" class="libraryFilter" data-library-filter="loop-trainer" aria-pressed="false">Loop Trainer</button>
             </div>
           </div>
           <div id="libraryGroups" class="libraryGroups"></div>
@@ -162,6 +169,12 @@ small,.hint{color:#b9c6d8}
       <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad.</p>
       <p class="hint" id="songDisclaimer" hidden></p>
       <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
+      <div class="sourceRow" role="group" aria-label="Transport source">
+        <button type="button" class="sourceBtn" id="sourceInternal" data-source="internal" aria-pressed="true">Internal Backing</button>
+        <button type="button" class="sourceBtn" id="sourceExternal" data-source="external" aria-pressed="false">External Looper · visual only</button>
+      </div>
+      <p class="hint" id="sourceHelp">Internal Backing uses the built-in guitar, bass, and drums. External Looper is a silent visual companion for a recorded loop. Align Start to the hardware downbeat. Independent clocks can drift; this is not hardware-clock sync.</p>
+      <p class="gateNote" id="audioGate" hidden></p>
     </div>
     <div class="group">
       <p class="groupLabel">Feel</p>
@@ -211,7 +224,24 @@ small,.hint{color:#b9c6d8}
     </div>
   </div>
   <p class="hint" id="cue">Space plays and stops. Click a chord to freeze the neck and the track on it. Resume progression lets the loop move again.</p>
+  <div class="loopHud" id="loopHud" aria-live="polite">
+    <strong id="hudNow">G</strong>
+    <span id="hudNext">Next —</span>
+    <span id="hudBar">Bar 1</span>
+    <span id="hudLoop">Loop 0</span>
+    <span id="hudSource">Internal Backing</span>
+  </div>
+  <div class="controls" id="visualTransport">
+    <button id="startVisual" class="primary" type="button" hidden>▶ Start Visual Loop</button>
+    <button id="resync" type="button">Reset / resync bar 1</button>
+    <label id="visualClickWrap" hidden><input type="checkbox" id="visualClick"> Visual metronome</label>
+  </div>
   <div class="chords" id="chords"></div>
+  <div class="controls" id="manualChordControls">
+    <button id="manualPrev" type="button">◀ Previous chord</button>
+    <button id="manualNext" type="button">Next chord ▶</button>
+    <label><input type="checkbox" id="manualMode"> Manual chord advance</label>
+  </div>
   <div class="controls" style="margin-top:12px">
     <button id="resume" type="button">↻ Resume progression</button>
     <button id="bm" type="button">Practice iii · Bm</button>
@@ -222,7 +252,7 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="controls">
-    <label>Fret range <select id="range"><option value="5">0–5 (open position)</option><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
+    <label>Fret range <select id="range"><option value="5">0–5 (open position)</option><option value="12" selected>0–12 (default)</option><option value="24">0–24</option><option value="p1">PDF P1 · open + frets 1–3</option><option value="p2">PDF P2 · frets 2–5</option><option value="p3">PDF P3 · frets 5–8</option><option value="p4">PDF P4 · frets 7–10</option><option value="p5">PDF P5 · frets 9–13</option><option value="full">PDF full neck · open + frets 1–15</option></select></label>
     <label><input type="checkbox" id="names" checked> Show labels</label>
     <label>Fretboard labels <select id="fingerDisplay">
       <option value="notes">Note names</option>
@@ -232,6 +262,13 @@ small,.hint{color:#b9c6d8}
   </div>
   <p class="hint" id="neckCue">Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.</p>
   <div class="scroll"><svg id="neck" role="img" aria-label="Transposable major and relative minor pentatonic fretboard"></svg></div>
+  <div class="modeRow" id="visualModes" role="group" aria-label="Primary visual modes">
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="pentatonic" aria-pressed="false">Pentatonic</button>
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="full" aria-pressed="false">Full scale</button>
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="chord" aria-pressed="false">Chord tones</button>
+    <label><input type="checkbox" id="chordOverlay"> Show current-chord targets</label>
+  </div>
+  <p class="hint" id="membershipLegend">Orange = key tonic. Blue = other pentatonic notes. Green = the two added full-scale notes. Violet = outside-scale chord target. R marks the current chord root. Fill stays with scale membership when the chord changes.</p>
   <div class="legend" id="noteFilters" aria-label="Choose which notes to see and hear">
     <button type="button" data-filter="pent" class="filterBtn active" aria-pressed="true"><i class="dot" style="background:#347cdb"></i>Pentatonic only</button>
     <button type="button" data-filter="roots" class="filterBtn" aria-pressed="false"><i class="dot" style="background:#15a56e"></i>Chord roots only</button>
@@ -318,8 +355,14 @@ small,.hint{color:#b9c6d8}
 </section>
 </main>
 <script src="lib/fingerstyle.js"></script>
+<script src="lib/theory.js"></script>
+<script src="lib/positions.js"></script>
+<script src="lib/timeline.js"></script>
 <script>
 if (!window.Fingerstyle) throw Error('Missing lib/fingerstyle.js');
+if (!window.Theory) throw Error('Missing lib/theory.js');
+if (!window.Positions) throw Error('Missing lib/positions.js');
+if (!window.Timeline) throw Error('Missing lib/timeline.js');
 window.addEventListener('error', e => {
   const el = document.getElementById('status');
   if (el) el.textContent = 'Error: ' + e.message;
@@ -345,6 +388,7 @@ const $ = id => document.getElementById(id);
 const progression = () => $('progression').value.split(',');
 
 let noteFilter = 'pent';
+let visualMode = 'legacy';
 let selectedChord = null;
 let guided = false, leadPosition = null, manualIndex = 0, leadTimers = [];
 let ctx = null, playing = false, beat = 0, bar = 0, nextTime = 0, timer = null, master = null;
@@ -352,12 +396,63 @@ let countUntil = 0, countStep = 0, armed = false, soundingAt = 0, soundingIndex 
 let lastChord = null, guitarBus = null, ampInput = null, ampTone = null;
 let labChord = 'G', labSequence = [], labIndex = 0, labTimer = null, labRunning = false;
 let lastPainted = '';
+let transportSource = 'internal';
+let visualTimeline = null, visualRaf = 0, visualClockTimer = null;
+let visualMetronomeOn = false, metroCtx = null, metroMaster = null, metroTimer = null, metroNext = 0;
+let resyncNeeded = false, hiddenAt = 0;
+let manualChordMode = false, manualBarIndex = 0;
+const chordInfo = {};
 
 function chordParts(c) {
+  const parsed = Theory.tryParseChord(c);
+  if (parsed) return { pc: parsed.rootPc, minor: parsed.minor, parsed };
   const m = /^([A-G](?:#|b)?)(m?)$/.exec(c);
   if (!m) throw Error('Unsupported chord ' + c);
   const aliases = {Db:'C#', Eb:'D#', Gb:'F#', Ab:'G#', Bb:'A#'};
   return {pc: chrom.indexOf(aliases[m[1]] || m[1]), minor: m[2] === 'm'};
+}
+function currentKeyMeta() {
+  const opt = $('progression').selectedOptions[0];
+  return {
+    tonic: (opt && opt.dataset.tonic) || 'G',
+    mode: (opt && opt.dataset.mode) || 'major',
+    key: (opt && opt.dataset.key) || 'G'
+  };
+}
+function tonicPc() {
+  return Theory.parseNote(currentKeyMeta().tonic).pc;
+}
+function spelled(pc) {
+  const meta = currentKeyMeta();
+  return Theory.nameForPc(pc, meta.tonic, meta.mode);
+}
+function rangeWindow() {
+  return Positions.windowFor($('range').value);
+}
+function isPdfRange() {
+  return !!Positions.PDF_POSITIONS[$('range').value];
+}
+function savePracticePrefs() {
+  try {
+    localStorage.setItem(Fingerstyle.PRACTICE_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      source: transportSource,
+      visualMode,
+      range: $('range').value,
+      overlay: $('chordOverlay').checked,
+      visualClick: $('visualClick').checked
+    }));
+  } catch (error) {}
+}
+function loadPracticePrefs() {
+  try {
+    const raw = localStorage.getItem(Fingerstyle.PRACTICE_STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1) return;
+    if (data.source === 'external' || data.source === 'internal') transportSource = data.source;
+    if (['legacy', 'pentatonic', 'full', 'chord'].includes(data.visualMode)) visualMode = data.visualMode;
+  } catch (error) {}
 }
 function chordName(pc, minor) { return chrom[mod(pc)] + (minor ? 'm' : ''); }
 function sourceName(c) { const p = chordParts(c); return chordName(p.pc - keyShift, p.minor); }
@@ -367,8 +462,18 @@ function countBeat() {
   const elapsed = countStep * 4 - (countUntil - ctx.currentTime);
   return Math.min(4, Math.max(1, Math.floor(elapsed / countStep) + 1));
 }
+function visualNow() {
+  if (!visualTimeline) return null;
+  return Timeline.snapshot(visualTimeline, performance.now());
+}
 function active() {
   if (selectedChord) return selectedChord;
+  if (manualChordMode) return progression()[manualBarIndex % progression().length];
+  if (transportSource === 'external') {
+    const snap = visualNow();
+    if (snap && (snap.state === 'running' || snap.state === 'count-in') && !snap.counting) return snap.currentChord;
+    return progression()[0];
+  }
   if (playing && armed && !countBeat()) {
     const index = ctx.currentTime + 0.02 >= soundingAt ? soundingIndex : Math.max(0, soundingIndex - 1);
     return progression()[Math.floor(index / 4) % progression().length];
@@ -377,14 +482,23 @@ function active() {
 }
 function viewState() {
   const len = progression().length;
-  const counting = countBeat();
   const fallback = selectedChord || progression()[0];
-  if (!playing) return {counting: 0, beat: -1, bar: 0, chord: fallback};
-  if (counting || !armed) return {counting, beat: -1, bar: 0, chord: fallback};
+  if (manualChordMode && !selectedChord) {
+    return {counting: 0, beat: -1, bar: manualBarIndex % len, chord: progression()[manualBarIndex % len], loopCount: 0};
+  }
+  if (transportSource === 'external') {
+    const snap = visualNow();
+    if (!snap || snap.state === 'stopped') return {counting: 0, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+    if (snap.counting) return {counting: snap.counting, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+    return {counting: 0, beat: snap.beatInBar, bar: snap.barIndex, chord: selectedChord || snap.currentChord, loopCount: snap.loopCount};
+  }
+  const counting = countBeat();
+  if (!playing) return {counting: 0, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+  if (counting || !armed) return {counting, beat: -1, bar: 0, chord: fallback, loopCount: 0};
   const index = ctx.currentTime + 0.02 >= soundingAt ? soundingIndex : Math.max(0, soundingIndex - 1);
   const b = index % 4;
   const r = Math.floor(index / 4) % len;
-  return {counting: 0, beat: b, bar: r, chord: selectedChord || progression()[r]};
+  return {counting: 0, beat: b, bar: r, chord: selectedChord || progression()[r], loopCount: Math.floor(index / (4 * len))};
 }
 function setText(id, text) {
   const el = $(id);
@@ -421,9 +535,10 @@ function refreshHarmony() {
   pent.splice(0, pent.length, ...Fingerstyle.pentatonicFromMajor(tonicPc));
   major.splice(0, major.length, ...Fingerstyle.majorScale(tonicPc));
   for (const c of [...new Set([...progression(), mediantChord()])]) {
-    const p = chordParts(c);
-    root[c] = p.pc;
-    chordNotes[c] = [p.pc, mod(p.pc + (p.minor ? 3 : 4)), mod(p.pc + 7)];
+    const parsed = Theory.parseChord(c);
+    chordInfo[c] = parsed;
+    root[c] = parsed.rootPc;
+    chordNotes[c] = parsed.tonePcs.slice();
   }
   updateCopy();
   refreshMelody();
@@ -431,15 +546,21 @@ function refreshHarmony() {
 }
 
 function renderChords() {
-  $('chords').innerHTML = progression().map((c, i) => `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${c}</span><span class="chordMeta">Bar ${i + 1} · root ${chrom[root[c]] || ''}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`).join('');
+  $('chords').innerHTML = progression().map((c, i) => {
+    const info = chordInfo[c] || Theory.parseChord(c);
+    const bass = info.bassName !== info.rootName ? ' · bass ' + info.bassName : '';
+    return `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${c}</span><span class="chordMeta">Bar ${i + 1} · root ${info.rootName}${bass}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`;
+  }).join('');
   $('chords').querySelectorAll('[data-chord]').forEach(b => b.onclick = () => selectChord(b.dataset.chord));
 }
 
 function paintTransport() {
   const view = viewState();
   const chord = view.chord;
-  const rootName = chrom[root[chord]] || '';
-  const tones = (chordNotes[chord] || []).map(n => chrom[n]).join(' · ');
+  const info = chordInfo[chord] || Theory.tryParseChord(chord);
+  const rootName = info ? info.rootName : (chrom[root[chord]] || '');
+  const tones = info ? info.toneNames.join(' · ') : (chordNotes[chord] || []).map(n => chrom[n]).join(' · ');
+  const bassBit = info && info.bassName !== info.rootName ? ' · bass ' + info.bassName : '';
   const counting = view.counting;
   $('nowChord').classList.toggle('count', !!counting);
   if (counting) {
@@ -448,17 +569,19 @@ function paintTransport() {
     setText('nowMeta', 'Starts on ' + progression()[0]);
     setText('nowNext', 'Listen for beat ' + counting + ', then land on the green root.');
     setText('status', 'Count-in ' + counting);
-  } else if (playing) {
-    setText('nowKicker', selectedChord ? 'Holding' : 'Now playing');
+  } else if (playing || (transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped' && !counting)) {
+    setText('nowKicker', selectedChord ? 'Holding' : (transportSource === 'external' ? 'Visual loop' : 'Now playing'));
     setText('nowChord', chord);
-    setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
+    setText('nowMeta', 'Root ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
     setText('nowNext', selectedChord ? 'Holding this chord until you resume the loop.' : 'Next ' + progression()[(view.bar + 1) % progression().length]);
     setText('status', chord + ' · beat ' + (view.beat + 1));
   } else {
     setText('nowKicker', 'Ready');
     setText('nowChord', chord);
-    setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
-    setText('nowNext', 'Press play, then land on the green root at each change. Space also starts and stops.');
+    setText('nowMeta', 'Land on ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
+    setText('nowNext', transportSource === 'external'
+      ? 'Start the visual loop on the hardware downbeat. This companion is manually aligned, not clock-synced.'
+      : 'Press play, then land on the green root at each change. Space also starts and stops.');
     setText('status', 'Ready');
   }
   setText('nowFeel', $('tempo').value + ' BPM · ' + styleLabel() + ' · ' + toneLabel());
@@ -467,12 +590,25 @@ function paintTransport() {
     : 'Following the loop. The lit chord is the one you hear.');
   $('resume').disabled = !selectedChord;
   $('bm').classList.toggle('active', selectedChord === mediantChord());
+  const visualRunning = transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped';
+  $('play').hidden = transportSource === 'external';
+  $('startVisual').hidden = transportSource !== 'external';
+  $('visualClickWrap').hidden = transportSource !== 'external';
   $('play').disabled = playing;
   $('play').textContent = playing ? '▶ Playing' : '▶ Play backing track';
+  $('startVisual').disabled = !!visualRunning;
+  $('startVisual').textContent = visualRunning ? '▶ Visual loop running' : '▶ Start Visual Loop';
+  setText('hudNow', counting ? String(counting) : chord);
+  setText('hudNext', 'Next ' + progression()[(view.bar + 1) % progression().length]);
+  setText('hudBar', 'Bar ' + ((view.bar || 0) + 1));
+  setText('hudLoop', 'Loop ' + (view.loopCount || 0));
+  setText('hudSource', transportSource === 'external' ? 'External Looper · visual only' : 'Internal Backing');
+  if (resyncNeeded) setText('nowNext', 'Visuals may have paused while the tab was hidden. Reset / resync to bar 1 on the next downbeat.');
   const beats = $('nowBeats').children;
   for (let i = 0; i < beats.length; i++) beats[i].classList.toggle('on', counting ? i < counting : view.beat === i);
   document.querySelectorAll('#chords [data-chord]').forEach(b => {
-    const on = playing && !counting && !selectedChord && Number(b.dataset.index) === view.bar;
+    const running = playing || (transportSource === 'external' && visualTimeline && visualTimeline.state === 'running');
+    const on = running && !counting && !selectedChord && Number(b.dataset.index) === view.bar;
     const selected = selectedChord === b.dataset.chord;
     b.classList.toggle('on', on);
     b.classList.toggle('selected', selected);
@@ -480,7 +616,7 @@ function paintTransport() {
     b.querySelectorAll('.pips i').forEach((dot, i) => dot.classList.toggle('on', on && view.beat === i));
   });
   if (root[chord] !== undefined) {
-    setText('tip', openPosition.active ? Fingerstyle.practiceTip(chord) : 'Current chord: ' + chord + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
+    setText('tip', openPosition.active ? Fingerstyle.practiceTip(chord) : 'Current chord: ' + chord + ' · root ' + rootName + bassBit + ' · chord tones ' + tones + '.');
     if (openPosition.active) setText('challengeText', Fingerstyle.practiceTip(chord));
   }
   if (chord !== lastPainted && root[chord] !== undefined) {
@@ -521,25 +657,60 @@ function fingerFor(f, s) {
 function displayLabel(n, f, s) {
   const v = $('fingerDisplay').value;
   const finger = fingerFor(f, s);
-  return v === 'fingers' ? finger : v === 'both' ? chrom[n] + '/' + finger : chrom[n];
+  const name = visualMode === 'legacy' ? chrom[n] : spelled(n);
+  const chord = active();
+  const rootMark = visualMode !== 'legacy' && chord && root[chord] === n ? ' R' : '';
+  const base = v === 'fingers' ? finger : v === 'both' ? name + '/' + finger : name;
+  return base + rootMark;
+}
+function membershipFill(n) {
+  const meta = currentKeyMeta();
+  const role = Theory.membershipRole(n, Theory.parseNote(meta.tonic).pc, meta.mode);
+  if (role) return Theory.membershipColor(role);
+  return Theory.membershipColor('outside');
+}
+function visualAllows(n, chord) {
+  const meta = currentKeyMeta();
+  const pc = Theory.parseNote(meta.tonic).pc;
+  const inPent = Theory.pentatonicPitchClasses(pc, meta.mode).includes(n);
+  const inScale = Theory.scalePitchClasses(pc, meta.mode).includes(n);
+  const tones = chordNotes[chord] || [];
+  const overlay = $('chordOverlay') && $('chordOverlay').checked;
+  if (visualMode === 'pentatonic') return inPent || (overlay && tones.includes(n));
+  if (visualMode === 'full') return inScale || (overlay && tones.includes(n));
+  if (visualMode === 'chord') return tones.includes(n);
+  return false;
 }
 function dotColor(n, chord) {
   if (!chord || root[chord] === undefined) return null;
+  if (visualMode !== 'legacy') {
+    if (!visualAllows(n, chord)) return null;
+    return membershipFill(n);
+  }
   return Fingerstyle.colorForRole(Fingerstyle.toneRole(n, noteFilter, harmonyContext(chord)));
+}
+function pdfNoteX(f) {
+  if (!isPdfRange()) return f ? 54 + (f - .5) * 46 : 38;
+  if (f === 0) return 38;
+  const shown = Positions.fretsInWindow($('range').value).filter(item => item > 0);
+  return 54 + (shown.indexOf(f) + .5) * 46;
 }
 function neck() {
   const chord = active();
-  const max = +$('range').value;
-  const w = 56 + max * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
+  const pdf = isPdfRange();
+  const frets = pdf ? Positions.fretsInWindow($('range').value) : Array.from({ length: (+$('range').value) + 1 }, (_, i) => i);
+  const max = pdf ? Math.max(...frets.filter(f => f > 0), 1) : +$('range').value;
+  const columns = pdf ? frets.filter(f => f > 0).length : max;
+  const w = 56 + Math.max(columns, 1) * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  if (max <= 5) {
+  if ((!pdf && max <= 5) || (pdf && columns <= 5)) {
     svg.style.minWidth = '0';
     svg.style.width = '100%';
-    svg.style.maxWidth = '480px';
+    svg.style.maxWidth = pdf && columns > 4 ? '640px' : '480px';
     svg.style.height = 'auto';
     svg.style.maxHeight = 'none';
   } else {
-    svg.style.minWidth = max === 24 ? '1200px' : '730px';
+    svg.style.minWidth = (!pdf && max === 24) || (pdf && columns >= 15) ? '1200px' : '730px';
     svg.style.width = '100%';
     svg.style.maxWidth = 'none';
     svg.style.height = 'auto';
@@ -553,29 +724,52 @@ function neck() {
     svg.append(x);
     return x;
   }
-  el('rect', {x: 54, y: 26, width: max * 46, height: 174, fill: '#b58a56', rx: 4});
-  for (let f = 0; f <= max; f++) {
-    if (f) el('rect', {x: 54 + (f - 1) * 46, y: 26, width: 2.5, height: 174, fill: '#d8e0e7'});
-    el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
-    const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
-    if (inlays.includes(f) && f <= max) el('circle', {cx: 54 + (f - .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
-    if ((f === 12 || f === 24) && f <= max) {
-      el('circle', {cx: 54 + (f - .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
-      el('circle', {cx: 54 + (f - .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+  function xFor(f) {
+    if (!pdf) return f ? 54 + (f - .5) * 46 : 38;
+    if (f === 0) return 38;
+    const shown = frets.filter(item => item > 0);
+    const index = shown.indexOf(f);
+    return 54 + (index + .5) * 46;
+  }
+  el('rect', {x: 54, y: 26, width: Math.max(columns, 1) * 46, height: 174, fill: '#b58a56', rx: 4});
+  if (pdf) {
+    if (frets.includes(0)) el('text', {x: 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, 'Open');
+    frets.filter(f => f > 0).forEach((f, index) => {
+      el('rect', {x: 54 + index * 46, y: 26, width: 2.5, height: 174, fill: index === 0 && !frets.includes(0) ? '#f8fafc' : '#d8e0e7'});
+      el('text', {x: 54 + (index + .5) * 46, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+      const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
+      if (inlays.includes(f)) el('circle', {cx: 54 + (index + .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
+      if (f === 12) {
+        el('circle', {cx: 54 + (index + .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
+        el('circle', {cx: 54 + (index + .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+      }
+    });
+  } else {
+    for (let f = 0; f <= max; f++) {
+      if (f) el('rect', {x: 54 + (f - 1) * 46, y: 26, width: 2.5, height: 174, fill: '#d8e0e7'});
+      el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+      const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
+      if (inlays.includes(f) && f <= max) el('circle', {cx: 54 + (f - .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
+      if ((f === 12 || f === 24) && f <= max) {
+        el('circle', {cx: 54 + (f - .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
+        el('circle', {cx: 54 + (f - .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+      }
     }
   }
   for (let s = 0; s < 6; s++) {
     const y = 39 + s * 29;
-    el('line', {x1: 54, y1: y, x2: 54 + max * 46, y2: y, stroke: '#edf1f5', 'stroke-width': 1 + s * .3});
+    el('line', {x1: 54, y1: y, x2: 54 + Math.max(columns, 1) * 46, y2: y, stroke: '#edf1f5', 'stroke-width': 1 + s * .3});
     el('text', {x: 10, y: y + 4, fill: 'white', 'font-size': 13}, ['e', 'B', 'G', 'D', 'A', 'E'][s]);
-    for (let f = 0; f <= max; f++) {
+    for (const f of (pdf ? frets : Array.from({ length: max + 1 }, (_, i) => i))) {
       const n = (tuning[s] + f) % 12;
       let color = dotColor(n, chord);
       const isLead = leadPosition && leadPosition.s === s && leadPosition.f === f && filterAllows(n);
       if (color || isLead) {
         if (isLead) color = '#fbbf24';
-        const x = f ? 54 + (f - .5) * 46 : 38;
-        el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : '#e8f4ff', 'stroke-width': isLead ? 3 : 1});
+        const x = xFor(f);
+        const isRoot = visualMode !== 'legacy' && chord && root[chord] === n;
+        const isTarget = visualMode !== 'legacy' && chord && (chordNotes[chord] || []).includes(n);
+        el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : isRoot ? '#f8fafc' : isTarget ? '#fde68a' : '#e8f4ff', 'stroke-width': isLead || isRoot ? 3 : isTarget ? 2.2 : 1});
         if ($('names').checked) el('text', {x, y: y + 4, fill: 'white', 'font-size': 11, 'font-weight': 'bold', 'text-anchor': 'middle'}, displayLabel(n, f, s));
       }
     }
@@ -617,7 +811,7 @@ function drawOpenHandZone(svg, ns) {
 function applyPracticeOverlay(svg, ns) {
   if (openPosition.active) {
     if ($('handCoach').checked) drawOpenHandZone(svg, ns);
-  } else {
+  } else if (!isPdfRange()) {
   const pos = boxPositions();
   if ($('handCoach').checked) drawHandZone(svg, ns, pos);
   const allowed = labAllowed();
@@ -627,7 +821,7 @@ function applyPracticeOverlay(svg, ns) {
     const chord = active();
     for (let s = 0; s < 6; s++) for (let i = 0; i < pos[s].length; i++) {
       const f = pos[s][i], n = (tuning[s] + f) % 12;
-      if (!allowed.includes(n) || f > +$('range').value || f < 0) continue;
+      if (!allowed.includes(n) || (!isPdfRange() && (f > +$('range').value || f < 0)) || (isPdfRange() && !Positions.containsFret($('range').value, f))) continue;
       const color = dotColor(n, chord) || '#347cdb';
       const x = f ? 54 + (f - .5) * 46 : 38, y = 39 + s * 29;
       const c = document.createElementNS(ns, 'circle');
@@ -644,7 +838,7 @@ function applyPracticeOverlay(svg, ns) {
   }
   const p = labSequence[Math.max(0, labIndex - 1)];
   if (p && labIndex > 0) {
-    const x = p.f ? 54 + (p.f - .5) * 46 : 38, y = 39 + p.s * 29;
+    const x = pdfNoteX(p.f), y = 39 + p.s * 29;
     const c = document.createElementNS(ns, 'circle');
     for (const [k, v] of Object.entries({cx: x, cy: y, r: 18, fill: '#fbbf24', stroke: 'white', 'stroke-width': 3})) c.setAttribute(k, v);
     svg.append(c);
@@ -680,7 +874,7 @@ function patternFor(chord) {
   return Fingerstyle.transposePattern(pattern, keyShift, +$('range').value);
 }
 function guidedFits() {
-  const max = +$('range').value;
+  const max = isPdfRange() ? rangeWindow().maxFret : +$('range').value;
   const chords = [...new Set([...progression(), mediantChord()])];
   return chords.length > 0 && chords.every(chord => Fingerstyle.patternFits(leadPatterns[chord] || [], max));
 }
@@ -1085,8 +1279,153 @@ function scheduler() {
 function resetGuitar() {
   ampInput = null; ampTone = null; guitarBus = null; lastChord = null; noiseBuffer = null;
 }
+function stopVisualClock() {
+  if (visualRaf) cancelAnimationFrame(visualRaf);
+  visualRaf = 0;
+  if (visualClockTimer) clearInterval(visualClockTimer);
+  visualClockTimer = null;
+}
+function stopVisualMetronome() {
+  visualMetronomeOn = false;
+  if (metroTimer) clearInterval(metroTimer);
+  metroTimer = null;
+  if (metroMaster && metroCtx) {
+    try { metroMaster.gain.setTargetAtTime(0.0001, metroCtx.currentTime, 0.02); } catch (error) {}
+  }
+  metroMaster = null;
+}
+function visualTick() {
+  if (!visualTimeline || visualTimeline.state === 'stopped') return;
+  const snap = Timeline.snapshot(visualTimeline, performance.now());
+  if (snap.state === 'running' && visualTimeline.state === 'count-in') visualTimeline = { ...visualTimeline, state: 'running', epoch: snap.epoch };
+  paintTransport();
+}
+function startVisualMetronome() {
+  if (!$('visualClick').checked) return;
+  metroCtx = metroCtx || new (window.AudioContext || window.webkitAudioContext)();
+  metroCtx.resume();
+  metroMaster = metroCtx.createGain();
+  metroMaster.gain.value = 0.2;
+  metroMaster.connect(metroCtx.destination);
+  visualMetronomeOn = true;
+  const sec = 60 / (+$('tempo').value);
+  metroNext = metroCtx.currentTime + 0.04;
+  metroTimer = setInterval(() => {
+    if (!visualMetronomeOn || !metroCtx || !metroMaster) return;
+    while (metroNext < metroCtx.currentTime + 0.12) {
+      const o = metroCtx.createOscillator(), g = metroCtx.createGain();
+      g.gain.setValueAtTime(0.0001, metroNext);
+      g.gain.linearRampToValueAtTime(0.08, metroNext + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, metroNext + 0.05);
+      o.frequency.value = 880;
+      o.connect(g);
+      g.connect(metroMaster);
+      o.start(metroNext);
+      o.stop(metroNext + 0.06);
+      metroNext += sec;
+    }
+  }, 40);
+}
+function startVisualLoop() {
+  if (playing) $('stop').click();
+  stopVisualClock();
+  stopVisualMetronome();
+  const chords = progression();
+  visualTimeline = Timeline.createTimeline({
+    progressionId: ($('progression').selectedOptions[0] || {}).dataset.song || '',
+    chords,
+    bpm: +$('tempo').value,
+    bars: chords.length,
+    beatsPerBar: 4,
+    source: 'external'
+  });
+  visualTimeline = Timeline.start(visualTimeline, performance.now(), { countIn: $('countIn').checked });
+  resyncNeeded = false;
+  startVisualMetronome();
+  visualTick();
+  visualRaf = requestAnimationFrame(function loop() {
+    visualTick();
+    if (visualTimeline && visualTimeline.state !== 'stopped') visualRaf = requestAnimationFrame(loop);
+  });
+  visualClockTimer = setInterval(visualTick, 50);
+}
+function stopAllTransport() {
+  stopVisualClock();
+  stopVisualMetronome();
+  visualTimeline = visualTimeline ? Timeline.stop(visualTimeline) : null;
+  playing = false; guided = false; armed = false; countUntil = 0;
+  leadTimers.forEach(clearTimeout); leadTimers = [];
+  clearInterval(timer); timer = null;
+  if (master && ctx) master.gain.setTargetAtTime(.0001, ctx.currentTime, .035);
+  master = null;
+  resetGuitar();
+  beat = 0; bar = 0; leadPosition = null; lastPainted = '';
+}
+function setTransportSource(source) {
+  if (source !== 'internal' && source !== 'external') return;
+  stopAllTransport();
+  transportSource = source;
+  document.querySelectorAll('[data-source]').forEach(button => {
+    const on = button.dataset.source === source;
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('active', on);
+  });
+  savePracticePrefs();
+  paintTransport();
+  neck();
+}
+function applyVisualMode(mode) {
+  visualMode = mode;
+  leadPosition = null;
+  labSequence = []; labIndex = 0;
+  labStop();
+  guided = false;
+  leadTimers.forEach(clearTimeout); leadTimers = [];
+  $('demo').textContent = '▶ Start guided melody';
+  document.querySelectorAll('[data-visual-mode]').forEach(button => {
+    const on = button.dataset.visualMode === mode;
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('active', on);
+  });
+  if (mode !== 'legacy') {
+    document.querySelectorAll('[data-filter]').forEach(button => {
+      button.classList.remove('active');
+      button.setAttribute('aria-pressed', 'false');
+    });
+    const meta = currentKeyMeta();
+    const pentNames = Theory.pentatonicNoteNames(meta.tonic, meta.mode).join(' · ');
+    const added = Theory.addedNoteNames(meta.tonic, meta.mode).join(' · ');
+    $('filterHelp').textContent = mode === 'pentatonic'
+      ? 'Pentatonic view: ' + pentNames + '. Chord-target overlay is optional.'
+      : mode === 'full'
+        ? 'Full ' + meta.tonic + ' ' + meta.mode + ' scale. Added notes: ' + added + '.'
+        : 'Chord tones only. Root stays marked R; slash bass is labeled separately.';
+  }
+  savePracticePrefs();
+  neck();
+  drawLeadSteps();
+}
+function updateAudioGate() {
+  const entry = selectedCatalogEntry();
+  const blocked = !!(entry && entry.internalAudio === false);
+  $('audioGate').hidden = !blocked;
+  $('audioGate').textContent = blocked
+    ? 'Internal backing is unavailable for ' + entry.chords.join(' – ') + '. Exact symbols stay visible. Switch to External Looper for silent visual practice. No simplified substitute is played.'
+    : '';
+}
+
 $('play').onclick = async () => {
   if (playing) return;
+  if (transportSource === 'external') {
+    startVisualLoop();
+    return;
+  }
+  const entry = selectedCatalogEntry();
+  if (entry && entry.internalAudio === false) {
+    updateAudioGate();
+    setText('status', 'Internal backing unavailable');
+    return;
+  }
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();
   master = ctx.createGain();
@@ -1106,19 +1445,68 @@ $('play').onclick = async () => {
   paintTransport();
 };
 $('stop').onclick = () => {
-  playing = false; guided = false; armed = false; countUntil = 0;
-  leadTimers.forEach(clearTimeout); leadTimers = [];
-  clearInterval(timer); timer = null;
-  if (master && ctx) master.gain.setTargetAtTime(.0001, ctx.currentTime, .035);
-  master = null;
-  resetGuitar();
-  beat = 0; bar = 0; leadPosition = null; lastPainted = '';
+  stopAllTransport();
   $('demo').textContent = '▶ Start guided melody';
   setText('leadReadout', 'Stopped. Press Play to start the track, or Start guided melody to follow along.');
   paintTransport();
   neck();
   drawLeadSteps();
 };
+$('startVisual').onclick = () => startVisualLoop();
+$('resync').onclick = () => {
+  if (transportSource === 'external') {
+    stopVisualClock();
+    stopVisualMetronome();
+    startVisualLoop();
+    visualTimeline = Timeline.resync(visualTimeline, performance.now());
+    resyncNeeded = false;
+    visualTick();
+  } else if (playing) {
+    bar = 0; beat = 0;
+  }
+  paintTransport();
+};
+$('sourceInternal').onclick = () => setTransportSource('internal');
+$('sourceExternal').onclick = () => setTransportSource('external');
+$('visualClick').onchange = () => {
+  if (!$('visualClick').checked) stopVisualMetronome();
+  else if (visualTimeline && visualTimeline.state !== 'stopped') startVisualMetronome();
+  savePracticePrefs();
+};
+$('manualMode').onchange = () => {
+  manualChordMode = $('manualMode').checked;
+  manualBarIndex = 0;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+$('manualPrev').onclick = () => {
+  manualChordMode = true;
+  $('manualMode').checked = true;
+  manualBarIndex = (manualBarIndex + progression().length - 1) % progression().length;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+$('manualNext').onclick = () => {
+  manualChordMode = true;
+  $('manualMode').checked = true;
+  manualBarIndex = (manualBarIndex + 1) % progression().length;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+document.querySelectorAll('[data-visual-mode]').forEach(button => {
+  button.onclick = () => applyVisualMode(button.dataset.visualMode);
+});
+$('chordOverlay').onchange = () => { savePracticePrefs(); neck(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = performance.now();
+  if (document.visibilityState === 'visible' && visualTimeline && visualTimeline.state !== 'stopped') {
+    if (hiddenAt && performance.now() - hiddenAt > 250) resyncNeeded = true;
+    visualTick();
+  }
+});
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
 function minorContextLabel() {
   const opt = $('progression').selectedOptions[0];
@@ -1234,12 +1622,16 @@ function fillProgressionSelect() {
     if (entry.tempo) option.dataset.tempo = String(entry.tempo);
     if (entry.practice) option.dataset.practice = entry.practice;
     if (entry.fingerstyle) option.dataset.fingerstyle = 'true';
+    if (entry.collection) option.dataset.collection = entry.collection;
+    if (entry.internalAudio === false) option.dataset.internalAudio = 'false';
+    if (entry.memory) option.dataset.memory = String(entry.memory);
     option.selected = entry.id === previous;
     select.appendChild(option);
   }
   if (![...select.options].some(option => option.selected) && select.options[0]) select.options[0].selected = true;
 }
 function libraryBadge(entry) {
+  if (entry.collection === 'loop-trainer') return 'Loop Trainer · memory #' + String(entry.memory).padStart(2, '0');
   if (entry.kind === 'progression') return 'Exercise';
   if (entry.fingerstyle && !entry.artist) return 'Fingerstyle exercise';
   return 'Song practice';
@@ -1385,8 +1777,16 @@ $('progression').onchange = () => {
   }
   const entry = selectedCatalogEntry();
   if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
+  if (visualTimeline && visualTimeline.state !== 'stopped') {
+    visualTimeline = { ...visualTimeline, chords: progression(), bars: progression().length, bpm: +$('tempo').value };
+  }
   refreshHarmony();
   syncOpenPosition(opt);
+  if (entry && entry.collection === 'loop-trainer') {
+    $('range').value = entry.position || 'p1';
+    applyVisualMode(visualMode === 'legacy' ? 'pentatonic' : visualMode);
+  }
+  updateAudioGate();
   showBoxes();
   labChordButtons();
   paintTransport();
@@ -1458,7 +1858,8 @@ document.addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.repeat) return;
   if (e.target.closest('button, input, select, textarea, a')) return;
   e.preventDefault();
-  if (playing) $('stop').click();
+  if (playing || (visualTimeline && visualTimeline.state !== 'stopped')) $('stop').click();
+  else if (transportSource === 'external') startVisualLoop();
   else $('play').click();
 });
 
@@ -1474,10 +1875,16 @@ function labChordButtons() {
 }
 function filterAllows(n, c = active()) {
   if (!c || root[c] === undefined) return false;
+  if (visualMode !== 'legacy') return visualAllows(n, c);
   return Fingerstyle.toneRole(n, noteFilter, harmonyContext(c)) !== null;
 }
 function labAllowed() { return Array.from({length: 12}, (_, n) => n).filter(n => filterAllows(n, labChord)); }
 function applyFilter(v, fromUser) {
+  visualMode = 'legacy';
+  document.querySelectorAll('[data-visual-mode]').forEach(button => {
+    button.setAttribute('aria-pressed', 'false');
+    button.classList.remove('active');
+  });
   noteFilter = v;
   leadPosition = null;
   labSequence = []; labIndex = 0;
@@ -1513,6 +1920,10 @@ document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyF
 function labBuild() {
   const allowed = labAllowed();
   const dir = $('labDirection').value;
+  if (isPdfRange()) {
+    const notes = Positions.enumerateWindow($('range').value, allowed).map(note => ({ ...note, finger: note.f === 0 ? 0 : Math.min(4, Math.max(1, note.f - rangeWindow().minFret + 1)) }));
+    return Fingerstyle.applyLabDirection(notes, dir);
+  }
   if (openPosition.active) return Fingerstyle.openLabSteps({ allowed, maxFret: +$('range').value, direction: dir });
   const a = [];
   boxPositions().forEach((frets, s) => frets.forEach((f, i) => {
@@ -1578,9 +1989,16 @@ $('range').onchange = () => {
   labSequence = []; labIndex = 0;
   refreshMelody();
   updateGuidedAvailability();
+  savePracticePrefs();
   neck();
   drawLeadSteps();
 };
+$('tempo').addEventListener('change', () => {
+  if (playing || (visualTimeline && visualTimeline.state !== 'stopped')) {
+    $('stop').click();
+    setText('status', 'Tempo changed. Restart to apply the new BPM.');
+  }
+});
 $('names').onchange = neck;
 $('fingerDisplay').onchange = neck;
 
@@ -1638,14 +2056,18 @@ $('handTempo').oninput = () => {
 };
 
 fillProgressionSelect();
+loadPracticePrefs();
 refreshHarmony();
 showBoxes();
 labChordButtons();
 applyFilter('pent');
+if (visualMode !== 'legacy') applyVisualMode(visualMode);
+setTransportSource(transportSource);
 paintTransport();
 neck();
 drawLeadSteps();
 updateOpenPositionUi();
+updateAudioGate();
 syncLibrary();
 </script>
 </body>

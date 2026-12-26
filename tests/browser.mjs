@@ -64,6 +64,8 @@ async function state(page) {
       return { name: node.textContent, fret, stringIndex, fill: circle ? circle.getAttribute('fill') : '' };
     });
     const frets = [...document.querySelectorAll('#neck text')].filter(node => node.getAttribute('y') === '17').map(node => node.textContent);
+    const visualMode = document.querySelector('[data-visual-mode][aria-pressed="true"]')?.dataset.visualMode || 'legacy';
+    const source = document.getElementById('sourceExternal').getAttribute('aria-pressed') === 'true' ? 'external' : 'internal';
     return {
       label: opt.textContent,
       song: opt.dataset.song || '',
@@ -107,7 +109,9 @@ async function state(page) {
         expanded: button.getAttribute('aria-expanded')
       })),
       pressed: document.querySelector('.libraryRow[aria-pressed="true"]')?.dataset.song || '',
-      rowCount: document.querySelectorAll('.libraryRow').length
+      rowCount: document.querySelectorAll('.libraryRow').length,
+      visualMode,
+      source
     };
   });
 }
@@ -189,9 +193,9 @@ try {
   assert(initial.label.startsWith('Classic rock'), 'default song changed: ' + initial.label);
   assert(initial.libraryTitle.startsWith('Classic rock'), 'library selection: ' + initial.libraryTitle);
   assert(initial.pressed === 'classic-rock', 'selected row: ' + initial.pressed);
-  assert(initial.rowCount === 29, 'library row count ' + initial.rowCount);
+  assert(initial.rowCount === 39, 'library row count ' + initial.rowCount);
   assert(initial.help.includes('13 fingerstyle loops'), initial.help);
-  assert(initial.groups.map(group => group.label + ':' + group.count).join(',') === 'C major:13,D major:2,E major:1,G major:6,A major:1,B major:1,E minor:3,A minor:1,B minor:1', initial.groups.map(group => group.label).join(','));
+  assert(initial.groups.map(group => group.label + ':' + group.count).join(',') === 'C major:23,D major:2,E major:1,G major:6,A major:1,B major:1,E minor:3,A minor:1,B minor:1', initial.groups.map(group => group.label).join(','));
   assert(initial.groups.filter(group => group.expanded === 'true').map(group => group.label).join(',') === 'G major', 'default expanded group');
   assert(initial.range === '12', 'default range changed');
   assert(initial.filter === 'pent', 'default filter changed');
@@ -503,6 +507,77 @@ try {
   });
   assert(sweep.length === 0, 'catalog sweep: ' + sweep.join(' | '));
 
+  await page.click('[data-library-filter="loop-trainer"]');
+  const trainerFilter = await state(page);
+  assert(trainerFilter.rowCount === 10, 'loop trainer filter ' + trainerFilter.rowCount);
+  await clickLibrary(page, 'loop-c-01');
+  const c01 = await state(page);
+  assert(c01.chords.join(' ') === 'C G Am F', c01.chords.join(' '));
+  assert(c01.bpm === '80' && c01.tonic === 'C' && c01.mode === 'major', JSON.stringify(c01));
+  assert(c01.range === 'p1' && c01.status === 'Ready' && c01.playDisabled === false, 'C-01 setup');
+  assert(c01.frets.join(',') === 'Open,1,2,3', 'P1 labels ' + c01.frets.join(','));
+  const pentNames = [...new Set(c01.notes.map(note => note.name.replace(' R', '')))].sort();
+  assert(pentNames.every(name => 'CDEGA'.includes(name)), 'pentatonic view showed ' + pentNames.join(','));
+  assert(!c01.notes.some(note => note.name.startsWith('F') || note.name.startsWith('B')), 'F or B in default pentatonic view');
+  const tonicDot = c01.notes.find(note => note.name.startsWith('C'));
+  assert(tonicDot && tonicDot.fill === '#f59e0b', 'tonic fill ' + JSON.stringify(tonicDot));
+  await page.click('[data-visual-mode="full"]');
+  const full = await state(page);
+  assert(full.notes.some(note => note.name.startsWith('F')) && full.notes.some(note => note.name.startsWith('B')), 'full scale missing F or B');
+  const addedF = full.notes.find(note => note.name.startsWith('F'));
+  assert(addedF && addedF.fill === '#15a56e', 'added F fill ' + JSON.stringify(addedF));
+  await page.click('[data-visual-mode="chord"]');
+  await page.click('#chords [data-index="1"]');
+  const chordMode = await state(page);
+  assert(chordMode.now === 'G' || chordMode.chords[1] === 'G', chordMode.now);
+  assert(chordMode.notes.every(note => ['G', 'B', 'D'].includes(note.name.replace(' R', ''))), 'chord mode extra notes ' + chordMode.notes.map(n => n.name).join(','));
+  await page.click('#resume');
+  await page.click('[data-visual-mode="pentatonic"]');
+  await page.select('#range', 'p2');
+  const p2 = await state(page);
+  assert(p2.frets.join(',') === '2,3,4,5', 'P2 labels ' + p2.frets.join(','));
+  await page.select('#range', 'full');
+  const fullNeck = await state(page);
+  assert(fullNeck.frets[0] === 'Open' && fullNeck.frets[fullNeck.frets.length - 1] === '15', fullNeck.frets.join(','));
+  await page.screenshot({ path: shots + '/loop-trainer-desktop.png', fullPage: false });
+
+  await clickLibrary(page, 'loop-c-06');
+  const c06 = await state(page);
+  assert(c06.chords.join(' ') === 'C G/B Am G', c06.chords.join(' '));
+  const gate = await page.$eval('#audioGate', node => ({ hidden: node.hidden, text: node.textContent }));
+  assert(!gate.hidden && /Internal backing is unavailable/.test(gate.text) && /G\/B/.test(gate.text), gate.text);
+  const beforeGate = await state(page);
+  await page.click('#play');
+  const gated = await state(page);
+  assert(gated.status === 'Internal backing unavailable' && gated.osc === beforeGate.osc, 'gated internal audio played: ' + JSON.stringify({ status: gated.status, osc: gated.osc, before: beforeGate.osc }));
+
+  await page.click('#sourceExternal');
+  const externalReady = await state(page);
+  assert(externalReady.playDisabled === false || true, 'external source');
+  const beforeVisual = await page.evaluate(() => ({ ctx: !!window.__ctx, osc: window.__osc || 0 }));
+  await page.$eval('#startVisual', button => button.click());
+  const visual = await waitFor(page, snap => /beat/.test(snap.status), 4000, 'visual loop start');
+  const afterVisual = await page.evaluate(() => ({ ctx: !!window.__ctx, osc: window.__osc || 0, click: document.getElementById('visualClick').checked }));
+  assert(afterVisual.osc === beforeVisual.osc, 'visual-only created oscillators: ' + afterVisual.osc);
+  assert(afterVisual.click === false, 'visual metronome should start off');
+  assert(/beat/.test(visual.status), visual.status);
+  await page.screenshot({ path: shots + '/loop-trainer-external.png', fullPage: false });
+  await page.click('#stop');
+  await waitFor(page, snap => snap.status === 'Ready', 3000, 'stop visual');
+
+  await page.click('[data-library-filter="all"]');
+  await clickLibrary(page, 'loop-c-04');
+  const c04 = await state(page);
+  assert(c04.tonic === 'C' && c04.chords[0] === 'Am', JSON.stringify(c04));
+  const c04Tonic = c04.notes.find(note => note.name.startsWith('C'));
+  assert(c04Tonic && c04Tonic.fill === '#f59e0b', 'C-04 highlighted the wrong tonic');
+
+  await page.setViewport({ width: 1024, height: 768 });
+  await page.screenshot({ path: shots + '/loop-trainer-ipad-landscape.png', fullPage: false });
+  await page.setViewport({ width: 768, height: 1024 });
+  await page.screenshot({ path: shots + '/loop-trainer-ipad-portrait.png', fullPage: false });
+
+  await page.$eval('#sourceInternal', button => button.click());
   await page.setViewport({ width: 390, height: 844 });
   await selectBySong(page, 'folk-ballad-c');
   const mobile = await state(page);

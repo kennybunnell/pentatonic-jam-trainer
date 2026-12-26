@@ -107,9 +107,10 @@ test('original C fingerstyle loops stay intact and the new loops join C major', 
 test('key groups follow sounding tonic and mode, and new keys appear from data', () => {
   const groups = FS.groupCatalog(FS.CATALOG);
   assert.deepEqual(groups.map(group => group.label + ':' + group.entries.length), [
-    'C major:13', 'D major:2', 'E major:1', 'G major:6', 'A major:1', 'B major:1', 'E minor:3', 'A minor:1', 'B minor:1'
+    'C major:23', 'D major:2', 'E major:1', 'G major:6', 'A major:1', 'B major:1', 'E minor:3', 'A minor:1', 'B minor:1'
   ]);
-  assert.equal(FS.CATALOG.length, 29);
+  assert.equal(FS.CATALOG.filter(entry => entry.collection !== 'loop-trainer').length, 29);
+  assert.equal(FS.CATALOG.length, 39);
   const byLabel = Object.fromEntries(groups.map(group => [group.label, group.entries.map(entry => entry.id)]));
   assert.deepEqual(byLabel['C major'], [
     'ccr-have-you-ever-seen-the-rain',
@@ -124,7 +125,17 @@ test('key groups follow sounding tonic and mode, and new keys appear from data',
     'the-boxer-c',
     'sunshine-on-my-shoulders-c',
     'fire-and-rain-c',
-    'ill-have-to-say-c'
+    'ill-have-to-say-c',
+    'loop-c-01',
+    'loop-c-02',
+    'loop-c-03',
+    'loop-c-04',
+    'loop-c-05',
+    'loop-c-06',
+    'loop-c-07',
+    'loop-c-08',
+    'loop-c-09',
+    'loop-c-10'
   ]);
   assert.deepEqual(byLabel['E minor'], ['minor-rock', 'livin-on-a-prayer', 'arena-rock']);
   assert.deepEqual(byLabel['B minor'], ['hotel-california']);

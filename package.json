@@ -2,7 +2,7 @@
   "name": "pentatonic-jam-trainer",
   "private": true,
   "scripts": {
-    "test": "node --test tests/fingerstyle.test.mjs",
+    "test": "node --test tests/fingerstyle.test.mjs tests/theory.test.mjs tests/timeline.test.mjs tests/loop-trainer.test.mjs",
     "test:browser": "node tests/browser.mjs"
   },
   "devDependencies": {
