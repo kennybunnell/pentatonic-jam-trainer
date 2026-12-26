@@ -526,6 +526,9 @@ try {
   assert(full.notes.some(note => note.name.startsWith('F')) && full.notes.some(note => note.name.startsWith('B')), 'full scale missing F or B');
   const addedF = full.notes.find(note => note.name.startsWith('F'));
   assert(addedF && addedF.fill === '#15a56e', 'added F fill ' + JSON.stringify(addedF));
+  const fullCue = await page.$eval('#neckCue', node => node.textContent);
+  assert(/Orange is the key tonic/.test(fullCue) && /Green notes are the two added/.test(fullCue) && /R marks the current chord root/.test(fullCue), fullCue);
+  assert(!/amber/i.test(fullCue), 'full-scale cue still used legacy amber copy: ' + fullCue);
   await page.click('[data-visual-mode="chord"]');
   await page.click('#chords [data-index="1"]');
   const chordMode = await state(page);
@@ -578,6 +581,137 @@ try {
   await page.screenshot({ path: shots + '/loop-trainer-ipad-portrait.png', fullPage: false });
 
   await page.$eval('#sourceInternal', button => button.click());
+  await page.$eval('#sourceInternal', button => button.click());
+  await selectBySong(page, 'loop-c-01');
+  await page.click('#play');
+  await waitFor(page, snap => /beat/.test(snap.status), 5000, 'C-01 internal start');
+  for (const blocked of ['loop-c-06', 'loop-c-07', 'loop-c-08', 'loop-c-09']) {
+    await selectBySong(page, blocked);
+    const stopped = await state(page);
+    const oscAfter = stopped.osc;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    const later = await state(page);
+    assert(stopped.playDisabled === false && later.playDisabled === false, blocked + ' left Play running');
+    assert(!/Playing/.test(await page.$eval('#play', button => button.textContent)), blocked + ' play label');
+    assert(later.status === 'Internal backing unavailable', blocked + ' status ' + later.status);
+    assert(later.osc === oscAfter, blocked + ' scheduled more audio ' + oscAfter + ' -> ' + later.osc);
+    assert(later.intervals === 0, blocked + ' left a scheduler');
+    await selectBySong(page, 'loop-c-01');
+    await page.click('#play');
+    await waitFor(page, snap => /beat/.test(snap.status), 5000, blocked + ' return play');
+    await page.click('#stop');
+    await waitFor(page, snap => snap.status === 'Ready' && snap.intervals === 0, 3000, blocked + ' stop after return');
+    await page.click('#play');
+    await waitFor(page, snap => /beat/.test(snap.status), 5000, blocked + ' restart supported');
+  }
+  await page.click('#stop');
+  await waitFor(page, snap => snap.status === 'Ready', 3000, 'stop after blocked sweep');
+
+  await page.$eval('#sourceExternal', button => button.click());
+  await selectBySong(page, 'loop-c-01');
+  await page.$eval('#startVisual', button => button.click());
+  await waitFor(page, snap => /beat [1-4]/.test(snap.status), 4000, 'visual before manual');
+  await page.click('#manualNext');
+  const manualAdvance = await page.evaluate(() => ({
+    now: document.getElementById('nowChord').textContent,
+    bar: document.getElementById('hudBar').textContent,
+    status: document.getElementById('status').textContent,
+    checked: document.getElementById('manualMode').checked
+  }));
+  assert(manualAdvance.now === 'G' && manualAdvance.bar === 'Bar 2' && manualAdvance.checked && /manual/.test(manualAdvance.status) && !/beat 0/.test(manualAdvance.status), JSON.stringify(manualAdvance));
+  await page.click('#manualPrev');
+  const back = await page.evaluate(() => document.getElementById('nowChord').textContent);
+  assert(back === 'C', 'manual back ' + back);
+  await page.click('#chords [data-index="2"]');
+  const lockedChord = await page.evaluate(() => document.getElementById('nowChord').textContent);
+  assert(lockedChord === 'Am', 'lock ' + lockedChord);
+  await page.click('#resync');
+  const resynced = await page.evaluate(() => ({
+    now: document.getElementById('nowChord').textContent,
+    bar: document.getElementById('hudBar').textContent,
+    status: document.getElementById('status').textContent,
+    checked: document.getElementById('manualMode').checked,
+    beat: [...document.getElementById('nowBeats').children].findIndex(dot => dot.classList.contains('on'))
+  }));
+  assert(resynced.now === 'C' && resynced.bar === 'Bar 1' && resynced.checked === false && /beat 1/.test(resynced.status) && resynced.beat === 0, JSON.stringify(resynced));
+  await page.click('#stop');
+  await waitFor(page, snap => snap.status === 'Ready', 3000, 'stop after resync');
+  await page.$eval('#manualMode', box => { box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.click('#manualNext');
+  const stoppedManual = await page.evaluate(() => ({
+    now: document.getElementById('nowChord').textContent,
+    status: document.getElementById('status').textContent
+  }));
+  assert(stoppedManual.now === 'G' && /manual/.test(stoppedManual.status) && !/beat 0/.test(stoppedManual.status), JSON.stringify(stoppedManual));
+  await page.click('#resync');
+  const resyncStopped = await page.evaluate(() => ({
+    now: document.getElementById('nowChord').textContent,
+    status: document.getElementById('status').textContent,
+    checked: document.getElementById('manualMode').checked
+  }));
+  assert(resyncStopped.now === 'C' && resyncStopped.checked === false && /beat 1/.test(resyncStopped.status), JSON.stringify(resyncStopped));
+  await selectBySong(page, 'loop-c-02');
+  const progressionSwitch = await page.evaluate(() => ({
+    song: document.getElementById('progression').selectedOptions[0].dataset.song,
+    now: document.getElementById('nowChord').textContent,
+    status: document.getElementById('status').textContent
+  }));
+  assert(progressionSwitch.song === 'loop-c-02' && progressionSwitch.now === 'C' && /beat 1/.test(progressionSwitch.status), JSON.stringify(progressionSwitch));
+  await page.click('#stop');
+
+  await page.$eval('#sourceInternal', button => button.click());
+  const audioRestored = await page.evaluate(() => ({
+    lab: document.getElementById('labAudio').checked,
+    lead: document.getElementById('leadSound').checked,
+    labDisabled: document.getElementById('labAudio').disabled
+  }));
+  assert(audioRestored.lab && audioRestored.lead && !audioRestored.labDisabled, JSON.stringify(audioRestored));
+  await page.click('#labPlay');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const labRunning = await page.$eval('#labPlay', button => button.textContent);
+  assert(/Pause/.test(labRunning), labRunning);
+  const beforeExternal = await page.evaluate(() => ({ osc: window.__osc || 0, ctx: !!window.__ctx }));
+  await page.$eval('#sourceExternal', button => button.click());
+  await new Promise(resolve => setTimeout(resolve, 400));
+  const silenced = await page.evaluate(() => ({
+    lab: document.getElementById('labAudio').checked,
+    lead: document.getElementById('leadSound').checked,
+    labDisabled: document.getElementById('labAudio').disabled,
+    leadDisabled: document.getElementById('leadSound').disabled,
+    labPlay: document.getElementById('labPlay').textContent,
+    osc: window.__osc || 0
+  }));
+  assert(!silenced.lab && !silenced.lead && silenced.labDisabled && silenced.leadDisabled, JSON.stringify(silenced));
+  assert(/Play scale/.test(silenced.labPlay), silenced.labPlay);
+  await page.click('#labNext');
+  await new Promise(resolve => setTimeout(resolve, 250));
+  const afterLab = await page.evaluate(() => window.__osc || 0);
+  assert(afterLab === silenced.osc, 'external lab created audio ' + silenced.osc + ' -> ' + afterLab);
+  await page.$eval('#sourceInternal', button => button.click());
+  const backInternal = await page.evaluate(() => ({
+    lab: document.getElementById('labAudio').checked,
+    lead: document.getElementById('leadSound').checked
+  }));
+  assert(backInternal.lab && backInternal.lead, JSON.stringify(backInternal));
+
+  const memories = await page.evaluate(() => Fingerstyle.CATALOG.filter(entry => entry.collection === 'loop-trainer').map(entry => {
+    const option = [...document.getElementById('progression').options].find(item => item.dataset.song === entry.id);
+    option.selected = true;
+    document.getElementById('progression').dispatchEvent(new Event('change', { bubbles: true }));
+    return {
+      id: entry.id,
+      memory: entry.memory,
+      chords: [...document.querySelectorAll('#chords .chord')].map(button => button.dataset.chord).join(' '),
+      bpm: document.getElementById('tempo').value,
+      expected: entry.chords.join(' '),
+      tempo: String(entry.tempo)
+    };
+  }));
+  assert(memories.length === 10, 'memory count ' + memories.length);
+  memories.forEach((row, index) => {
+    assert(row.memory === index + 1 && row.chords === row.expected && row.bpm === row.tempo, JSON.stringify(row));
+  });
+
   await page.setViewport({ width: 390, height: 844 });
   await selectBySong(page, 'folk-ballad-c');
   const mobile = await state(page);

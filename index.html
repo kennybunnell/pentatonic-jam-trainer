@@ -401,6 +401,7 @@ let visualTimeline = null, visualRaf = 0, visualClockTimer = null;
 let visualMetronomeOn = false, metroCtx = null, metroMaster = null, metroTimer = null, metroNext = 0;
 let resyncNeeded = false, hiddenAt = 0;
 let manualChordMode = false, manualBarIndex = 0;
+let internalAudioPrefs = null;
 const chordInfo = {};
 
 function chordParts(c) {
@@ -466,6 +467,66 @@ function visualNow() {
   if (!visualTimeline) return null;
   return Timeline.snapshot(visualTimeline, performance.now());
 }
+function internalAudioBlocked() {
+  const entry = selectedCatalogEntry();
+  return !!(entry && entry.internalAudio === false);
+}
+function rangeCaption() {
+  const win = rangeWindow();
+  return win && win.label ? win.label : $('range').value;
+}
+function clearManualAndLock() {
+  manualChordMode = false;
+  manualBarIndex = 0;
+  selectedChord = null;
+  if ($('manualMode')) $('manualMode').checked = false;
+}
+function teachingCopy() {
+  if (visualMode === 'pentatonic') {
+    return {
+      cue: 'Orange is the key tonic. Blue notes are the other pentatonic tones. R marks the current chord root.',
+      challenge: 'Stay on the five pentatonic notes. Land on the R root when the chord changes.',
+      count: 'Listen for the count, then land on the R root.',
+      ready: 'Press play, then land on the R root at each change. Space also starts and stops.',
+      lock: rootName => 'Locked on this chord. Land on the R root ' + rootName + '. Resume the loop when you want the changes back.',
+      follow: 'Following the loop. The lit chord is the current harmony.'
+    };
+  }
+  if (visualMode === 'full') {
+    return {
+      cue: 'Orange is the key tonic. Blue notes are pentatonic. Green notes are the two added full-scale tones. R marks the current chord root.',
+      challenge: 'Use the full scale. Orange is the tonic, green notes are the added scale tones, and R is the current chord root.',
+      count: 'Listen for the count, then find the orange tonic and the R root.',
+      ready: 'Press play, then use the full-scale colors. R marks the current chord root.',
+      lock: rootName => 'Locked on this chord. R marks the current root ' + rootName + '.',
+      follow: 'Following the loop. Fill stays with scale membership when the chord changes.'
+    };
+  }
+  if (visualMode === 'chord') {
+    return {
+      cue: 'Only current chord tones are shown. Fill stays with scale membership. R marks the current chord root, not the slash bass.',
+      challenge: 'Play only the current chord tones. R is the root; a slash bass is labeled separately.',
+      count: 'Listen for the count, then land on the R root of the first chord.',
+      ready: 'Press play, then target the visible chord tones. R marks the current root.',
+      lock: rootName => 'Locked on this chord. R marks root ' + rootName + '.',
+      follow: 'Following the loop. Chord-tone targets change with the active chord.'
+    };
+  }
+  return {
+    cue: noteFilter === 'major'
+      ? 'Legacy colors: green is the current chord root, amber the other chord tones, blue the rest of the full major scale.'
+      : 'Legacy colors: green is the root to land on, blue the rest of the pentatonic, amber the other chord tones.',
+    challenge: 'Legacy view: land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.',
+    count: 'Listen for beat, then land on the green root.',
+    ready: 'Press play, then land on the green root at each change. Space also starts and stops.',
+    lock: rootName => 'Locked on this chord. Land on the green ' + rootName + '. Resume the loop when you want the changes back.',
+    follow: 'Following the loop. The lit chord is the one you hear.'
+  };
+}
+function applyTeachingCopy() {
+  const copy = teachingCopy();
+  if ($('neckCue')) $('neckCue').textContent = copy.cue;
+}
 function active() {
   if (selectedChord) return selectedChord;
   if (manualChordMode) return progression()[manualBarIndex % progression().length];
@@ -521,8 +582,12 @@ function updateCopy() {
     ? 'Open-position practice uses the notes highlighted on frets 0–5. The stock guided melody sits higher up the neck, so it stays off until those notes fit on the visible fretboard. Play your own melody.'
     : 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
   const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(n => chrom[n]);
-  const challenge = 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : '');
+  const copy = teachingCopy();
+  const challenge = visualMode === 'legacy'
+    ? copy.challenge + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : '')
+    : copy.challenge;
   setText('challengeText', openPosition.active ? Fingerstyle.practiceTip(active()) : challenge);
+  applyTeachingCopy();
   const iii = mediantChord();
   $('bm').textContent = 'Practice iii · ' + iii;
   $('bm').title = 'Lock the iii chord (' + iii + ') so you can land on its root. Resume the loop when you want the changes back.';
@@ -567,27 +632,35 @@ function paintTransport() {
     setText('nowKicker', 'Count-in');
     setText('nowChord', String(counting));
     setText('nowMeta', 'Starts on ' + progression()[0]);
-    setText('nowNext', 'Listen for beat ' + counting + ', then land on the green root.');
+    setText('nowNext', visualMode === 'legacy'
+      ? 'Listen for beat ' + counting + ', then land on the green root.'
+      : 'Listen for beat ' + counting + ', then land on the R root.');
     setText('status', 'Count-in ' + counting);
   } else if (playing || (transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped' && !counting)) {
     setText('nowKicker', selectedChord ? 'Holding' : (transportSource === 'external' ? 'Visual loop' : 'Now playing'));
     setText('nowChord', chord);
     setText('nowMeta', 'Root ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
     setText('nowNext', selectedChord ? 'Holding this chord until you resume the loop.' : 'Next ' + progression()[(view.bar + 1) % progression().length]);
-    setText('status', chord + ' · beat ' + (view.beat + 1));
+    setText('status', manualChordMode ? chord + ' · manual' : chord + ' · beat ' + Math.max(1, view.beat + 1));
+  } else if (manualChordMode) {
+    setText('nowKicker', 'Manual');
+    setText('nowChord', chord);
+    setText('nowMeta', 'Root ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
+    setText('nowNext', 'Manual chord advance. Next ' + progression()[(view.bar + 1) % progression().length]);
+    setText('status', chord + ' · manual');
   } else {
     setText('nowKicker', 'Ready');
     setText('nowChord', chord);
     setText('nowMeta', 'Land on ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
     setText('nowNext', transportSource === 'external'
       ? 'Start the visual loop on the hardware downbeat. This companion is manually aligned, not clock-synced.'
-      : 'Press play, then land on the green root at each change. Space also starts and stops.');
+      : teachingCopy().ready);
     setText('status', 'Ready');
   }
   setText('nowFeel', $('tempo').value + ' BPM · ' + styleLabel() + ' · ' + toneLabel());
   setText('selection', selectedChord
-    ? 'Locked on ' + selectedChord + '. Land on the green ' + rootName + '. Resume the loop when you want the changes back.'
-    : 'Following the loop. The lit chord is the one you hear.');
+    ? teachingCopy().lock(rootName)
+    : teachingCopy().follow);
   $('resume').disabled = !selectedChord;
   $('bm').classList.toggle('active', selectedChord === mediantChord());
   const visualRunning = transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped';
@@ -1218,7 +1291,10 @@ const drumGrooves = {
 };
 function schedule(b, at) {
   if (!ctx || !master) return;
+  if (transportSource !== 'internal' || internalAudioBlocked()) return;
   const c = selectedChord || progression()[Math.floor(b / 4) % progression().length];
+  const parsed = Theory.tryParseChord(c);
+  if (!parsed || !parsed.internalAudio) return;
   const within = b % 4, sec = 60 / (+$('tempo').value);
   const barNumber = Math.floor(b / 4), style = $('style').value, strokes = strums[style] || strums.rock;
   if (c !== lastChord) {
@@ -1326,10 +1402,11 @@ function startVisualMetronome() {
     }
   }, 40);
 }
-function startVisualLoop() {
+function startVisualLoop(options) {
   if (playing) $('stop').click();
   stopVisualClock();
   stopVisualMetronome();
+  clearManualAndLock();
   const chords = progression();
   visualTimeline = Timeline.createTimeline({
     progressionId: ($('progression').selectedOptions[0] || {}).dataset.song || '',
@@ -1339,7 +1416,7 @@ function startVisualLoop() {
     beatsPerBar: 4,
     source: 'external'
   });
-  visualTimeline = Timeline.start(visualTimeline, performance.now(), { countIn: $('countIn').checked });
+  visualTimeline = Timeline.start(visualTimeline, performance.now(), { countIn: options && options.countIn === false ? false : $('countIn').checked });
   resyncNeeded = false;
   startVisualMetronome();
   visualTick();
@@ -1352,6 +1429,7 @@ function startVisualLoop() {
 function stopAllTransport() {
   stopVisualClock();
   stopVisualMetronome();
+  labStop();
   visualTimeline = visualTimeline ? Timeline.stop(visualTimeline) : null;
   playing = false; guided = false; armed = false; countUntil = 0;
   leadTimers.forEach(clearTimeout); leadTimers = [];
@@ -1361,16 +1439,38 @@ function stopAllTransport() {
   resetGuitar();
   beat = 0; bar = 0; leadPosition = null; lastPainted = '';
 }
+function applyExternalAudioLock() {
+  if (!internalAudioPrefs) {
+    internalAudioPrefs = { lab: $('labAudio').checked, lead: $('leadSound').checked };
+  }
+  $('labAudio').checked = false;
+  $('leadSound').checked = false;
+  $('labAudio').disabled = true;
+  $('leadSound').disabled = true;
+}
+function restoreInternalAudioPrefs() {
+  $('labAudio').disabled = false;
+  $('leadSound').disabled = false;
+  if (internalAudioPrefs) {
+    $('labAudio').checked = internalAudioPrefs.lab;
+    $('leadSound').checked = internalAudioPrefs.lead;
+    internalAudioPrefs = null;
+  }
+}
 function setTransportSource(source) {
   if (source !== 'internal' && source !== 'external') return;
   stopAllTransport();
+  clearManualAndLock();
   transportSource = source;
   document.querySelectorAll('[data-source]').forEach(button => {
     const on = button.dataset.source === source;
     button.setAttribute('aria-pressed', String(on));
     button.classList.toggle('active', on);
   });
+  if (source === 'external') applyExternalAudioLock();
+  else restoreInternalAudioPrefs();
   savePracticePrefs();
+  applyTeachingCopy();
   paintTransport();
   neck();
 }
@@ -1402,6 +1502,8 @@ function applyVisualMode(mode) {
         : 'Chord tones only. Root stays marked R; slash bass is labeled separately.';
   }
   savePracticePrefs();
+  applyTeachingCopy();
+  updateCopy();
   neck();
   drawLeadSteps();
 }
@@ -1446,6 +1548,7 @@ $('play').onclick = async () => {
 };
 $('stop').onclick = () => {
   stopAllTransport();
+  clearManualAndLock();
   $('demo').textContent = '▶ Start guided melody';
   setText('leadReadout', 'Stopped. Press Play to start the track, or Start guided melody to follow along.');
   paintTransport();
@@ -1454,17 +1557,19 @@ $('stop').onclick = () => {
 };
 $('startVisual').onclick = () => startVisualLoop();
 $('resync').onclick = () => {
+  clearManualAndLock();
+  lastPainted = '';
   if (transportSource === 'external') {
     stopVisualClock();
     stopVisualMetronome();
-    startVisualLoop();
-    visualTimeline = Timeline.resync(visualTimeline, performance.now());
+    startVisualLoop({ countIn: false });
     resyncNeeded = false;
     visualTick();
   } else if (playing) {
     bar = 0; beat = 0;
   }
   paintTransport();
+  neck();
 };
 $('sourceInternal').onclick = () => setTransportSource('internal');
 $('sourceExternal').onclick = () => setTransportSource('external');
@@ -1533,9 +1638,7 @@ function updateOpenPositionUi() {
   $('fingerHint').textContent = openPosition.active
     ? 'Open position: 0 = open string, 1–4 = index through pinky on frets 1–4. Fret 5 uses a relaxed shift and finger 4, never a fifth finger.'
     : 'Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the selected song key.';
-  $('neckCue').textContent = noteFilter === 'major'
-    ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
-    : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
+  applyTeachingCopy();
   updateCopy();
 }
 function applyOpenPosition() {
@@ -1594,8 +1697,7 @@ function updateGuidedAvailability() {
     leadPosition = null;
     $('autoLead').checked = false;
     $('demo').textContent = '▶ Start guided melody';
-    const max = $('range').value;
-    setText('leadReadout', 'Guided melody is off in this fret range. Those suggestions would fall outside frets 0–' + max + ', so they are not played. Use the highlighted notes and supply your own melody. Choose 0–12 to bring the guided melody back.');
+    setText('leadReadout', 'Guided melody is off in this fret range. Those suggestions would fall outside ' + rangeCaption() + ', so they are not played. Use the highlighted notes and supply your own melody. Choose 0–12 to bring the guided melody back.');
     drawLeadSteps();
   } else if ($('leadReadout').textContent.startsWith('Guided melody is off')) {
     setText('leadReadout', 'Choose Start guided melody, or Next note to practice without audio.');
@@ -1765,8 +1867,11 @@ $('libraryToggle').onclick = () => {
   $('libraryToggle').focus();
 };
 $('progression').onchange = () => {
+  const visualWasRunning = !!(visualTimeline && visualTimeline.state !== 'stopped');
+  const internalWasPlaying = playing;
   labStop();
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
+  clearManualAndLock();
   labChord = progression()[0];
   labSequence = []; labIndex = 0;
   const opt = $('progression').selectedOptions[0];
@@ -1777,8 +1882,8 @@ $('progression').onchange = () => {
   }
   const entry = selectedCatalogEntry();
   if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
-  if (visualTimeline && visualTimeline.state !== 'stopped') {
-    visualTimeline = { ...visualTimeline, chords: progression(), bars: progression().length, bpm: +$('tempo').value };
+  if (transportSource === 'internal' && (playing || internalAudioBlocked())) {
+    if (internalAudioBlocked()) stopAllTransport();
   }
   refreshHarmony();
   syncOpenPosition(opt);
@@ -1787,6 +1892,7 @@ $('progression').onchange = () => {
     applyVisualMode(visualMode === 'legacy' ? 'pentatonic' : visualMode);
   }
   updateAudioGate();
+  if (transportSource === 'external' && visualWasRunning) startVisualLoop({ countIn: false });
   showBoxes();
   labChordButtons();
   paintTransport();
@@ -1794,6 +1900,7 @@ $('progression').onchange = () => {
   drawLeadSteps();
   updateGuidedAvailability();
   syncLibrary();
+  if (transportSource === 'internal' && internalWasPlaying && internalAudioBlocked()) setText('status', 'Internal backing unavailable');
 };
 $('openPosition').onclick = () => {
   if (openPosition.active) leaveOpenPosition();
@@ -1837,7 +1944,7 @@ $('nextNote').onclick = () => {
   manualIndex++;
   showLead(c, index);
   const pos = pattern[index];
-  if ($('leadSound').checked && filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) {
+  if (transportSource !== 'external' && $('leadSound').checked && filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume().then(() => {
       if (!master || !playing) {
@@ -1898,19 +2005,16 @@ function applyFilter(v, fromUser) {
     b.setAttribute('aria-pressed', String(on));
   });
   const descriptions = {
-    pent: 'Pentatonic in blue: ' + pent.map(n => chrom[n]).join(' · ') + '. The current chord root stays green so you can land on it, even when that root is outside the five notes.',
-    roots: 'Chord roots only. Green dots are the notes to land on.',
-    extras: 'Other chord tones only: the third and fifth, without the root.',
-    arp: 'Chord tones only: root, third, and fifth. Use this to practice the arpeggio.',
-    all: 'All notes: blue pentatonic, green root, amber other chord tones.',
-    major: Fingerstyle.majorFilterHelp(mod(7 + keyShift), minorContextLabel())
+    pent: 'Legacy pentatonic filter: ' + pent.map(n => chrom[n]).join(' · ') + '. Green marks the current chord root, even outside the five notes.',
+    roots: 'Legacy filter: chord roots only. Green dots are the notes to land on.',
+    extras: 'Legacy filter: other chord tones only, without the root.',
+    arp: 'Legacy filter: chord tones only. Use this to practice the arpeggio.',
+    all: 'Legacy all-notes view: blue pentatonic, green root, amber other chord tones.',
+    major: 'Legacy full-scale filter. ' + Fingerstyle.majorFilterHelp(mod(7 + keyShift), minorContextLabel())
   };
   $('filterHelp').textContent = descriptions[v];
-  if (openPosition.active || v === 'major' || v === 'pent') {
-    $('neckCue').textContent = v === 'major'
-      ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
-      : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
-  }
+  applyTeachingCopy();
+  updateCopy();
   const labValue = v === 'pent' ? 'pent' : v === 'all' ? 'tones' : v === 'arp' ? 'arpeggio' : v === 'major' ? 'major' : null;
   if (labValue) $('labNotes').value = labValue;
   neck();
@@ -1953,7 +2057,7 @@ async function labAdvance() {
   neck();
   $('handInstruction').textContent = $('handCoach').checked ? coachInstruction(p, previous) : 'Hand Position Coach is off.';
   $('labReadout').textContent = `${labChord} · ${chrom[p.n]} · ${['high E','B','G','D','A','low E'][p.s]} string · fret ${p.f} · finger ${p.finger} · ${labIndex}/${labSequence.length}`;
-  if ($('labAudio').checked) {
+  if (transportSource !== 'external' && $('labAudio').checked) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     if (!master) {
