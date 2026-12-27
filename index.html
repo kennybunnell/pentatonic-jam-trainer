@@ -37,7 +37,38 @@ svg{display:block;min-width:730px;width:100%;height:auto}
 label{display:inline-flex;align-items:center;gap:8px;max-width:100%}
 select{max-width:100%;min-width:0}
 .group,.setup,.panel{min-width:0}
-#progression{width:min(100%, 520px)}
+.songGroup{position:relative}
+.libraryHead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.libraryCurrent{min-width:0}
+.libraryKicker{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#a8b6cb}
+.libraryCurrent strong{display:block;font-size:15px;line-height:1.35}
+.libraryCurrentMeta{display:block;color:#d6e2f0;font-size:13px;line-height:1.35}
+#libraryToggle{flex:0 0 auto}
+.libraryPanel{margin-top:10px}
+.libraryTools{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+#librarySearch{width:100%;box-sizing:border-box;background:#25364d;color:#fff;border:1px solid #5a6d89;border-radius:8px;padding:8px 10px}
+.libraryFilters{display:flex;flex-wrap:wrap;gap:6px}
+.libraryFilter{background:#25364d;border:2px solid #53647d;padding:6px 10px}
+.libraryFilter[aria-pressed="true"]{border-color:#fbbf24;background:#425270}
+.modeRow,.sourceRow,.loopHud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.modeBtn[aria-pressed="true"],.sourceBtn[aria-pressed="true"]{border-color:#fbbf24;background:#425270}
+.loopHud{background:#152238;border-radius:10px;padding:10px 12px}
+.loopHud strong{font-size:18px}
+.gateNote{color:#fde68a;font-weight:700}
+.resyncNote{color:#fdba74;font-weight:700}
+.libraryGroups{display:flex;flex-direction:column;gap:6px;max-height:min(46vh, 380px);overflow:auto}
+.libraryHeading,.libraryRow{width:100%;text-align:left}
+.libraryHeading{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#24344c;font-weight:700}
+.libraryHeading span:first-child{min-width:0}
+.libraryCount{flex:0 0 auto;background:#152238;border-radius:999px;padding:2px 8px;font-size:12px}
+.libraryRows{display:flex;flex-direction:column;gap:4px;margin:4px 0 8px}
+.libraryRow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#2a3a50;border:2px solid transparent;padding:8px 10px}
+.libraryRow[aria-pressed="true"]{border-color:#fbbf24;background:#3e5474}
+.libraryName{font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.libraryMeta{color:#d6e2f0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.libraryEmpty{margin:8px 0}
+.libraryHeading:focus-visible,.libraryRow:focus-visible,.libraryFilter:focus-visible,#librarySearch:focus-visible,#libraryToggle:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.srOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 input[type=range]{width:130px}
 small,.hint{color:#b9c6d8}
 #status{font-weight:bold;color:#a6f3ca}
@@ -68,7 +99,13 @@ small,.hint{color:#b9c6d8}
 .boxBtn{min-width:110px}
 .boxBtn.active{background:#116d54;border-color:#a7f3d0}
 .noteLine{font-size:18px;color:#fde68a;font-weight:700}
-@media(max-width:900px){.setup,.nowbar{grid-template-columns:1fr}.nowActions{justify-content:flex-start}}
+@media(max-width:900px){
+  .setup,.nowbar{grid-template-columns:1fr}
+  .nowbar{position:static}
+  .nowActions{justify-content:flex-start}
+  .libraryGroups{max-height:none}
+}
+.libraryHeading,.libraryRow,#librarySearch,.libraryFilter,#libraryToggle,.boxBtn,.filterBtn,.modeBtn,#startVisual,#play,#stop,#sourceInternal,#sourceExternal,#range{scroll-margin-top:250px}
 @media(max-width:600px){body{padding:12px}.chord{padding:10px;font-size:19px}.nowChord{font-size:32px}h1{font-size:1.45rem}}
 </style>
 </head>
@@ -100,43 +137,44 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="setup">
-    <div class="group">
-      <p class="groupLabel">Song</p>
-      <div class="controls">
-        <label>Loop / song <select id="progression">
-          <optgroup label="Practice progressions — G major / E minor">
-            <option value="G,D,Em,C" data-key="G">Classic rock · G – D – Em – C</option>
-            <option value="Em,C,G,D" data-key="G">Minor rock · Em – C – G – D</option>
-            <option value="G,Em,C,D" data-key="G">Acoustic · G – Em – C – D</option>
-          </optgroup>
-          <optgroup label="Song-inspired loops — original keys">
-            <option value="E,B,C#m,A" data-key="E">Journey · Don't Stop Believin' — E major</option>
-            <option value="D,A,Bm,G" data-key="D">U2 · With or Without You — D major</option>
-            <option value="D,A,Bm,G" data-key="D">Bryan Adams · Summer of '69 — D major (practice loop)</option>
-            <option value="Em,C,D,Em" data-key="G">Bon Jovi · Livin' on a Prayer — E minor (practice loop)</option>
-            <option value="G,D,C,G" data-key="G">Eagles · Take It Easy — G major (practice loop)</option>
-            <option value="Bm,F#,A,E,G,D,Em,F#" data-key="D" data-tempo="74">Eagles · Hotel California — B minor (practice loop)</option>
-            <option value="D,C,G,D" data-key="G">Boston · More Than a Feeling — G major (practice loop)</option>
-            <option value="C,G,Am,F" data-key="C" data-song="ccr-have-you-ever-seen-the-rain">CCR · Have You Ever Seen the Rain — C major (practice loop)</option>
-            <option value="B,G#m,E,F#" data-key="B">Journey · Faithfully — B major (practice loop)</option>
-            <option value="G,C,D,G" data-key="G">Country / folk · I–IV–V–I — G major</option>
-            <option value="Em,D,C,D" data-key="G">Arena rock · descending minor — E minor</option>
-            <option value="G,Em,Am,D" data-key="G">Ballad · I–vi–ii–V — G major</option>
-          </optgroup>
-          <optgroup label="C major — acoustic & fingerstyle practice">
-            <option value="C,F,C,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="72" data-song="leaving-on-a-jet-plane-c" data-practice="c-major-fingerstyle">John Denver · Leaving on a Jet Plane — C practice</option>
-            <option value="C,Dm,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="76" data-song="peaceful-easy-feeling-c" data-practice="c-major-fingerstyle">Eagles · Peaceful Easy Feeling — C practice</option>
-            <option value="C,G,F,C" data-key="C" data-tonic="C" data-mode="major" data-tempo="84" data-song="take-it-easy-c" data-practice="c-major-fingerstyle">Eagles · Take It Easy — C practice</option>
-            <option value="C,Am,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="68" data-song="folk-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Folk ballad — C</option>
-            <option value="C,Em,F,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="melodic-ballad-c" data-practice="c-major-fingerstyle">Fingerstyle · Melodic ballad — C</option>
-            <option value="C,Am,Dm,G" data-key="C" data-tonic="C" data-mode="major" data-tempo="64" data-song="turnaround-c" data-practice="c-major-fingerstyle">Fingerstyle · Turnaround — C</option>
-          </optgroup>
-        </select></label>
+    <div class="group songGroup">
+      <p class="groupLabel">Song library</p>
+      <div id="songLibrary">
+        <div class="libraryHead">
+          <div class="libraryCurrent" id="libraryCurrent">
+            <span class="libraryKicker">Now selected</span>
+            <strong id="libraryCurrentTitle">Classic rock · G – D – Em – C</strong>
+            <span class="libraryCurrentMeta" id="libraryCurrentMeta">G – D – Em – C · G major · Exercise</span>
+          </div>
+          <button id="libraryToggle" type="button" aria-expanded="true" aria-controls="libraryPanel">Hide library</button>
+        </div>
+        <div id="libraryPanel" class="libraryPanel">
+          <div class="libraryTools">
+            <input id="librarySearch" type="search" placeholder="Search title or artist" aria-label="Search title or artist" autocomplete="off">
+            <div class="libraryFilters" role="group" aria-label="Filter the song library">
+              <button type="button" class="libraryFilter" data-library-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="libraryFilter" data-library-filter="fingerstyle" aria-pressed="false">Fingerstyle</button>
+              <button type="button" class="libraryFilter" data-library-filter="song" aria-pressed="false">Songs</button>
+              <button type="button" class="libraryFilter" data-library-filter="progression" aria-pressed="false">Progressions</button>
+              <button type="button" class="libraryFilter" data-library-filter="loop-trainer" aria-pressed="false">Loop Trainer</button>
+            </div>
+          </div>
+          <div id="libraryGroups" class="libraryGroups"></div>
+        </div>
+      </div>
+      <select id="progression" class="srOnly" aria-hidden="true" tabindex="-1"></select>
+      <div class="controls" style="margin-top:10px">
         <button id="openPosition" type="button" class="practiceBtn" aria-pressed="false">Open-position fingerstyle</button>
       </div>
-      <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.</p>
+      <p class="hint" id="openPositionHelp">One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad.</p>
       <p class="hint" id="songDisclaimer" hidden></p>
       <p class="hint">The key above follows the loop. Chords stay in the song’s original key.</p>
+      <div class="sourceRow" role="group" aria-label="Transport source">
+        <button type="button" class="sourceBtn" id="sourceInternal" data-source="internal" aria-pressed="true">Internal Backing</button>
+        <button type="button" class="sourceBtn" id="sourceExternal" data-source="external" aria-pressed="false">External Looper · visual only</button>
+      </div>
+      <p class="hint" id="sourceHelp">Internal Backing uses the built-in guitar, bass, and drums. External Looper is a silent visual companion for a recorded loop. Align Start to the hardware downbeat. Independent clocks can drift; this is not hardware-clock sync.</p>
+      <p class="gateNote" id="audioGate" hidden></p>
     </div>
     <div class="group">
       <p class="groupLabel">Feel</p>
@@ -186,7 +224,24 @@ small,.hint{color:#b9c6d8}
     </div>
   </div>
   <p class="hint" id="cue">Space plays and stops. Click a chord to freeze the neck and the track on it. Resume progression lets the loop move again.</p>
+  <div class="loopHud" id="loopHud" aria-live="polite">
+    <strong id="hudNow">G</strong>
+    <span id="hudNext">Next —</span>
+    <span id="hudBar">Bar 1</span>
+    <span id="hudLoop">Loop 0</span>
+    <span id="hudSource">Internal Backing</span>
+  </div>
+  <div class="controls" id="visualTransport">
+    <button id="startVisual" class="primary" type="button" hidden>▶ Start Visual Loop</button>
+    <button id="resync" type="button">Reset / resync bar 1</button>
+    <label id="visualClickWrap" hidden><input type="checkbox" id="visualClick"> Visual metronome</label>
+  </div>
   <div class="chords" id="chords"></div>
+  <div class="controls" id="manualChordControls">
+    <button id="manualPrev" type="button">◀ Previous chord</button>
+    <button id="manualNext" type="button">Next chord ▶</button>
+    <label><input type="checkbox" id="manualMode"> Manual chord advance</label>
+  </div>
   <div class="controls" style="margin-top:12px">
     <button id="resume" type="button">↻ Resume progression</button>
     <button id="bm" type="button">Practice iii · Bm</button>
@@ -197,7 +252,7 @@ small,.hint{color:#b9c6d8}
 
 <section class="panel">
   <div class="controls">
-    <label>Fret range <select id="range"><option value="5">0–5 (open position)</option><option value="12" selected>0–12 (default)</option><option value="24">0–24</option></select></label>
+    <label>Fret range <select id="range"><option value="5">0–5 (open position)</option><option value="12" selected>0–12 (default)</option><option value="24">0–24</option><option value="p1">PDF P1 · open + frets 1–3</option><option value="p2">PDF P2 · frets 2–5</option><option value="p3">PDF P3 · frets 5–8</option><option value="p4">PDF P4 · frets 7–10</option><option value="p5">PDF P5 · frets 9–13</option><option value="full">PDF full neck · open + frets 1–15</option></select></label>
     <label><input type="checkbox" id="names" checked> Show labels</label>
     <label>Fretboard labels <select id="fingerDisplay">
       <option value="notes">Note names</option>
@@ -207,6 +262,13 @@ small,.hint{color:#b9c6d8}
   </div>
   <p class="hint" id="neckCue">Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.</p>
   <div class="scroll"><svg id="neck" role="img" aria-label="Transposable major and relative minor pentatonic fretboard"></svg></div>
+  <div class="modeRow" id="visualModes" role="group" aria-label="Primary visual modes">
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="pentatonic" aria-pressed="false">Pentatonic</button>
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="full" aria-pressed="false">Full scale</button>
+    <button type="button" class="modeBtn filterBtn" data-visual-mode="chord" aria-pressed="false">Chord tones</button>
+    <label><input type="checkbox" id="chordOverlay"> Show current-chord targets</label>
+  </div>
+  <p class="hint" id="membershipLegend">Orange = key tonic. Blue = other pentatonic notes. Green = the two added full-scale notes. Violet = outside-scale chord target. R marks the current chord root. Fill stays with scale membership when the chord changes.</p>
   <div class="legend" id="noteFilters" aria-label="Choose which notes to see and hear">
     <button type="button" data-filter="pent" class="filterBtn active" aria-pressed="true"><i class="dot" style="background:#347cdb"></i>Pentatonic only</button>
     <button type="button" data-filter="roots" class="filterBtn" aria-pressed="false"><i class="dot" style="background:#15a56e"></i>Chord roots only</button>
@@ -293,8 +355,14 @@ small,.hint{color:#b9c6d8}
 </section>
 </main>
 <script src="lib/fingerstyle.js"></script>
+<script src="lib/theory.js"></script>
+<script src="lib/positions.js"></script>
+<script src="lib/timeline.js"></script>
 <script>
 if (!window.Fingerstyle) throw Error('Missing lib/fingerstyle.js');
+if (!window.Theory) throw Error('Missing lib/theory.js');
+if (!window.Positions) throw Error('Missing lib/positions.js');
+if (!window.Timeline) throw Error('Missing lib/timeline.js');
 window.addEventListener('error', e => {
   const el = document.getElementById('status');
   if (el) el.textContent = 'Error: ' + e.message;
@@ -320,6 +388,7 @@ const $ = id => document.getElementById(id);
 const progression = () => $('progression').value.split(',');
 
 let noteFilter = 'pent';
+let visualMode = 'legacy';
 let selectedChord = null;
 let guided = false, leadPosition = null, manualIndex = 0, leadTimers = [];
 let ctx = null, playing = false, beat = 0, bar = 0, nextTime = 0, timer = null, master = null;
@@ -327,12 +396,64 @@ let countUntil = 0, countStep = 0, armed = false, soundingAt = 0, soundingIndex 
 let lastChord = null, guitarBus = null, ampInput = null, ampTone = null;
 let labChord = 'G', labSequence = [], labIndex = 0, labTimer = null, labRunning = false;
 let lastPainted = '';
+let transportSource = 'internal';
+let visualTimeline = null, visualRaf = 0, visualClockTimer = null;
+let visualMetronomeOn = false, metroCtx = null, metroMaster = null, metroTimer = null, metroNext = 0;
+let resyncNeeded = false, hiddenAt = 0;
+let manualChordMode = false, manualBarIndex = 0;
+let internalAudioPrefs = null;
+const chordInfo = {};
 
 function chordParts(c) {
+  const parsed = Theory.tryParseChord(c);
+  if (parsed) return { pc: parsed.rootPc, minor: parsed.minor, parsed };
   const m = /^([A-G](?:#|b)?)(m?)$/.exec(c);
   if (!m) throw Error('Unsupported chord ' + c);
   const aliases = {Db:'C#', Eb:'D#', Gb:'F#', Ab:'G#', Bb:'A#'};
   return {pc: chrom.indexOf(aliases[m[1]] || m[1]), minor: m[2] === 'm'};
+}
+function currentKeyMeta() {
+  const opt = $('progression').selectedOptions[0];
+  return {
+    tonic: (opt && opt.dataset.tonic) || 'G',
+    mode: (opt && opt.dataset.mode) || 'major',
+    key: (opt && opt.dataset.key) || 'G'
+  };
+}
+function tonicPc() {
+  return Theory.parseNote(currentKeyMeta().tonic).pc;
+}
+function spelled(pc) {
+  const meta = currentKeyMeta();
+  return Theory.nameForPc(pc, meta.tonic, meta.mode);
+}
+function rangeWindow() {
+  return Positions.windowFor($('range').value);
+}
+function isPdfRange() {
+  return !!Positions.PDF_POSITIONS[$('range').value];
+}
+function savePracticePrefs() {
+  try {
+    localStorage.setItem(Fingerstyle.PRACTICE_STORAGE_KEY, JSON.stringify({
+      version: 1,
+      source: transportSource,
+      visualMode,
+      range: $('range').value,
+      overlay: $('chordOverlay').checked,
+      visualClick: $('visualClick').checked
+    }));
+  } catch (error) {}
+}
+function loadPracticePrefs() {
+  try {
+    const raw = localStorage.getItem(Fingerstyle.PRACTICE_STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1) return;
+    if (data.source === 'external' || data.source === 'internal') transportSource = data.source;
+    if (['legacy', 'pentatonic', 'full', 'chord'].includes(data.visualMode)) visualMode = data.visualMode;
+  } catch (error) {}
 }
 function chordName(pc, minor) { return chrom[mod(pc)] + (minor ? 'm' : ''); }
 function sourceName(c) { const p = chordParts(c); return chordName(p.pc - keyShift, p.minor); }
@@ -342,8 +463,78 @@ function countBeat() {
   const elapsed = countStep * 4 - (countUntil - ctx.currentTime);
   return Math.min(4, Math.max(1, Math.floor(elapsed / countStep) + 1));
 }
+function visualNow() {
+  if (!visualTimeline) return null;
+  return Timeline.snapshot(visualTimeline, performance.now());
+}
+function internalAudioBlocked() {
+  const entry = selectedCatalogEntry();
+  return !!(entry && entry.internalAudio === false);
+}
+function rangeCaption() {
+  const win = rangeWindow();
+  return win && win.label ? win.label : $('range').value;
+}
+function clearManualAndLock() {
+  manualChordMode = false;
+  manualBarIndex = 0;
+  selectedChord = null;
+  if ($('manualMode')) $('manualMode').checked = false;
+}
+function teachingCopy() {
+  if (visualMode === 'pentatonic') {
+    return {
+      cue: 'Orange is the key tonic. Blue notes are the other pentatonic tones. R marks the current chord root.',
+      challenge: 'Stay on the five pentatonic notes. Land on the R root when the chord changes.',
+      count: 'Listen for the count, then land on the R root.',
+      ready: 'Press play, then land on the R root at each change. Space also starts and stops.',
+      lock: rootName => 'Locked on this chord. Land on the R root ' + rootName + '. Resume the loop when you want the changes back.',
+      follow: 'Following the loop. The lit chord is the current harmony.'
+    };
+  }
+  if (visualMode === 'full') {
+    return {
+      cue: 'Orange is the key tonic. Blue notes are pentatonic. Green notes are the two added full-scale tones. R marks the current chord root.',
+      challenge: 'Use the full scale. Orange is the tonic, green notes are the added scale tones, and R is the current chord root.',
+      count: 'Listen for the count, then find the orange tonic and the R root.',
+      ready: 'Press play, then use the full-scale colors. R marks the current chord root.',
+      lock: rootName => 'Locked on this chord. R marks the current root ' + rootName + '.',
+      follow: 'Following the loop. Fill stays with scale membership when the chord changes.'
+    };
+  }
+  if (visualMode === 'chord') {
+    return {
+      cue: 'Only current chord tones are shown. Fill stays with scale membership. R marks the current chord root, not the slash bass.',
+      challenge: 'Play only the current chord tones. R is the root; a slash bass is labeled separately.',
+      count: 'Listen for the count, then land on the R root of the first chord.',
+      ready: 'Press play, then target the visible chord tones. R marks the current root.',
+      lock: rootName => 'Locked on this chord. R marks root ' + rootName + '.',
+      follow: 'Following the loop. Chord-tone targets change with the active chord.'
+    };
+  }
+  return {
+    cue: noteFilter === 'major'
+      ? 'Legacy colors: green is the current chord root, amber the other chord tones, blue the rest of the full major scale.'
+      : 'Legacy colors: green is the root to land on, blue the rest of the pentatonic, amber the other chord tones.',
+    challenge: 'Legacy view: land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.',
+    count: 'Listen for beat, then land on the green root.',
+    ready: 'Press play, then land on the green root at each change. Space also starts and stops.',
+    lock: rootName => 'Locked on this chord. Land on the green ' + rootName + '. Resume the loop when you want the changes back.',
+    follow: 'Following the loop. The lit chord is the one you hear.'
+  };
+}
+function applyTeachingCopy() {
+  const copy = teachingCopy();
+  if ($('neckCue')) $('neckCue').textContent = copy.cue;
+}
 function active() {
   if (selectedChord) return selectedChord;
+  if (manualChordMode) return progression()[manualBarIndex % progression().length];
+  if (transportSource === 'external') {
+    const snap = visualNow();
+    if (snap && (snap.state === 'running' || snap.state === 'count-in') && !snap.counting) return snap.currentChord;
+    return progression()[0];
+  }
   if (playing && armed && !countBeat()) {
     const index = ctx.currentTime + 0.02 >= soundingAt ? soundingIndex : Math.max(0, soundingIndex - 1);
     return progression()[Math.floor(index / 4) % progression().length];
@@ -352,14 +543,23 @@ function active() {
 }
 function viewState() {
   const len = progression().length;
-  const counting = countBeat();
   const fallback = selectedChord || progression()[0];
-  if (!playing) return {counting: 0, beat: -1, bar: 0, chord: fallback};
-  if (counting || !armed) return {counting, beat: -1, bar: 0, chord: fallback};
+  if (manualChordMode && !selectedChord) {
+    return {counting: 0, beat: -1, bar: manualBarIndex % len, chord: progression()[manualBarIndex % len], loopCount: 0};
+  }
+  if (transportSource === 'external') {
+    const snap = visualNow();
+    if (!snap || snap.state === 'stopped') return {counting: 0, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+    if (snap.counting) return {counting: snap.counting, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+    return {counting: 0, beat: snap.beatInBar, bar: snap.barIndex, chord: selectedChord || snap.currentChord, loopCount: snap.loopCount};
+  }
+  const counting = countBeat();
+  if (!playing) return {counting: 0, beat: -1, bar: 0, chord: fallback, loopCount: 0};
+  if (counting || !armed) return {counting, beat: -1, bar: 0, chord: fallback, loopCount: 0};
   const index = ctx.currentTime + 0.02 >= soundingAt ? soundingIndex : Math.max(0, soundingIndex - 1);
   const b = index % 4;
   const r = Math.floor(index / 4) % len;
-  return {counting: 0, beat: b, bar: r, chord: selectedChord || progression()[r]};
+  return {counting: 0, beat: b, bar: r, chord: selectedChord || progression()[r], loopCount: Math.floor(index / (4 * len))};
 }
 function setText(id, text) {
   const el = $(id);
@@ -382,8 +582,12 @@ function updateCopy() {
     ? 'Open-position practice uses the notes highlighted on frets 0–5. The stock guided melody sits higher up the neck, so it stays off until those notes fit on the visible fretboard. Play your own melody.'
     : 'A suggested eight-note melody for each chord. The gold dot moves with the note. Watch it, then play it. The scale is ' + tonic + ' major / ' + relative + ' minor pentatonic. Roots outside the scale are landing notes.');
   const outside = [...new Set(progression().flatMap(c => chordNotes[c] || []))].filter(n => !pent.includes(n)).map(n => chrom[n]);
-  const challenge = 'On each chord change, land on the green root. Fill the rest with blue pentatonic notes. Amber dots are the other chord tones.' + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : '');
+  const copy = teachingCopy();
+  const challenge = visualMode === 'legacy'
+    ? copy.challenge + (outside.length ? ' ' + outside.join(' and ') + ' sit outside this pentatonic on purpose — they belong to the chord, not the scale.' : '')
+    : copy.challenge;
   setText('challengeText', openPosition.active ? Fingerstyle.practiceTip(active()) : challenge);
+  applyTeachingCopy();
   const iii = mediantChord();
   $('bm').textContent = 'Practice iii · ' + iii;
   $('bm').title = 'Lock the iii chord (' + iii + ') so you can land on its root. Resume the loop when you want the changes back.';
@@ -396,9 +600,10 @@ function refreshHarmony() {
   pent.splice(0, pent.length, ...Fingerstyle.pentatonicFromMajor(tonicPc));
   major.splice(0, major.length, ...Fingerstyle.majorScale(tonicPc));
   for (const c of [...new Set([...progression(), mediantChord()])]) {
-    const p = chordParts(c);
-    root[c] = p.pc;
-    chordNotes[c] = [p.pc, mod(p.pc + (p.minor ? 3 : 4)), mod(p.pc + 7)];
+    const parsed = Theory.parseChord(c);
+    chordInfo[c] = parsed;
+    root[c] = parsed.rootPc;
+    chordNotes[c] = parsed.tonePcs.slice();
   }
   updateCopy();
   refreshMelody();
@@ -406,48 +611,77 @@ function refreshHarmony() {
 }
 
 function renderChords() {
-  $('chords').innerHTML = progression().map((c, i) => `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${c}</span><span class="chordMeta">Bar ${i + 1} · root ${chrom[root[c]] || ''}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`).join('');
+  $('chords').innerHTML = progression().map((c, i) => {
+    const info = chordInfo[c] || Theory.parseChord(c);
+    const bass = info.bassName !== info.rootName ? ' · bass ' + info.bassName : '';
+    return `<button type="button" class="chord" data-chord="${c}" data-index="${i}"><span class="chordName">${c}</span><span class="chordMeta">Bar ${i + 1} · root ${info.rootName}${bass}</span><span class="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>`;
+  }).join('');
   $('chords').querySelectorAll('[data-chord]').forEach(b => b.onclick = () => selectChord(b.dataset.chord));
 }
 
 function paintTransport() {
   const view = viewState();
   const chord = view.chord;
-  const rootName = chrom[root[chord]] || '';
-  const tones = (chordNotes[chord] || []).map(n => chrom[n]).join(' · ');
+  const info = chordInfo[chord] || Theory.tryParseChord(chord);
+  const rootName = info ? info.rootName : (chrom[root[chord]] || '');
+  const tones = info ? info.toneNames.join(' · ') : (chordNotes[chord] || []).map(n => chrom[n]).join(' · ');
+  const bassBit = info && info.bassName !== info.rootName ? ' · bass ' + info.bassName : '';
   const counting = view.counting;
   $('nowChord').classList.toggle('count', !!counting);
   if (counting) {
     setText('nowKicker', 'Count-in');
     setText('nowChord', String(counting));
     setText('nowMeta', 'Starts on ' + progression()[0]);
-    setText('nowNext', 'Listen for beat ' + counting + ', then land on the green root.');
+    setText('nowNext', visualMode === 'legacy'
+      ? 'Listen for beat ' + counting + ', then land on the green root.'
+      : 'Listen for beat ' + counting + ', then land on the R root.');
     setText('status', 'Count-in ' + counting);
-  } else if (playing) {
-    setText('nowKicker', selectedChord ? 'Holding' : 'Now playing');
+  } else if (playing || (transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped' && !counting)) {
+    setText('nowKicker', selectedChord ? 'Holding' : (transportSource === 'external' ? 'Visual loop' : 'Now playing'));
     setText('nowChord', chord);
-    setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
+    setText('nowMeta', 'Root ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
     setText('nowNext', selectedChord ? 'Holding this chord until you resume the loop.' : 'Next ' + progression()[(view.bar + 1) % progression().length]);
-    setText('status', chord + ' · beat ' + (view.beat + 1));
+    setText('status', manualChordMode ? chord + ' · manual' : chord + ' · beat ' + Math.max(1, view.beat + 1));
+  } else if (manualChordMode) {
+    setText('nowKicker', 'Manual');
+    setText('nowChord', chord);
+    setText('nowMeta', 'Root ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
+    setText('nowNext', 'Manual chord advance. Next ' + progression()[(view.bar + 1) % progression().length]);
+    setText('status', chord + ' · manual');
   } else {
     setText('nowKicker', 'Ready');
     setText('nowChord', chord);
-    setText('nowMeta', 'Land on ' + rootName + (tones ? ' · tones ' + tones : ''));
-    setText('nowNext', 'Press play, then land on the green root at each change. Space also starts and stops.');
+    setText('nowMeta', 'Land on ' + rootName + bassBit + (tones ? ' · tones ' + tones : ''));
+    setText('nowNext', transportSource === 'external'
+      ? 'Start the visual loop on the hardware downbeat. This companion is manually aligned, not clock-synced.'
+      : teachingCopy().ready);
     setText('status', 'Ready');
   }
   setText('nowFeel', $('tempo').value + ' BPM · ' + styleLabel() + ' · ' + toneLabel());
   setText('selection', selectedChord
-    ? 'Locked on ' + selectedChord + '. Land on the green ' + rootName + '. Resume the loop when you want the changes back.'
-    : 'Following the loop. The lit chord is the one you hear.');
+    ? teachingCopy().lock(rootName)
+    : teachingCopy().follow);
   $('resume').disabled = !selectedChord;
   $('bm').classList.toggle('active', selectedChord === mediantChord());
+  const visualRunning = transportSource === 'external' && visualTimeline && visualTimeline.state !== 'stopped';
+  $('play').hidden = transportSource === 'external';
+  $('startVisual').hidden = transportSource !== 'external';
+  $('visualClickWrap').hidden = transportSource !== 'external';
   $('play').disabled = playing;
   $('play').textContent = playing ? '▶ Playing' : '▶ Play backing track';
+  $('startVisual').disabled = !!visualRunning;
+  $('startVisual').textContent = visualRunning ? '▶ Visual loop running' : '▶ Start Visual Loop';
+  setText('hudNow', counting ? String(counting) : chord);
+  setText('hudNext', 'Next ' + progression()[(view.bar + 1) % progression().length]);
+  setText('hudBar', 'Bar ' + ((view.bar || 0) + 1));
+  setText('hudLoop', 'Loop ' + (view.loopCount || 0));
+  setText('hudSource', transportSource === 'external' ? 'External Looper · visual only' : 'Internal Backing');
+  if (resyncNeeded) setText('nowNext', 'Visuals may have paused while the tab was hidden. Reset / resync to bar 1 on the next downbeat.');
   const beats = $('nowBeats').children;
   for (let i = 0; i < beats.length; i++) beats[i].classList.toggle('on', counting ? i < counting : view.beat === i);
   document.querySelectorAll('#chords [data-chord]').forEach(b => {
-    const on = playing && !counting && !selectedChord && Number(b.dataset.index) === view.bar;
+    const running = playing || (transportSource === 'external' && visualTimeline && visualTimeline.state === 'running');
+    const on = running && !counting && !selectedChord && Number(b.dataset.index) === view.bar;
     const selected = selectedChord === b.dataset.chord;
     b.classList.toggle('on', on);
     b.classList.toggle('selected', selected);
@@ -455,7 +689,7 @@ function paintTransport() {
     b.querySelectorAll('.pips i').forEach((dot, i) => dot.classList.toggle('on', on && view.beat === i));
   });
   if (root[chord] !== undefined) {
-    setText('tip', openPosition.active ? Fingerstyle.practiceTip(chord) : 'Current chord: ' + chord + ' · land on ' + rootName + ' · chord tones ' + tones + '.');
+    setText('tip', openPosition.active ? Fingerstyle.practiceTip(chord) : 'Current chord: ' + chord + ' · root ' + rootName + bassBit + ' · chord tones ' + tones + '.');
     if (openPosition.active) setText('challengeText', Fingerstyle.practiceTip(chord));
   }
   if (chord !== lastPainted && root[chord] !== undefined) {
@@ -496,25 +730,60 @@ function fingerFor(f, s) {
 function displayLabel(n, f, s) {
   const v = $('fingerDisplay').value;
   const finger = fingerFor(f, s);
-  return v === 'fingers' ? finger : v === 'both' ? chrom[n] + '/' + finger : chrom[n];
+  const name = visualMode === 'legacy' ? chrom[n] : spelled(n);
+  const chord = active();
+  const rootMark = visualMode !== 'legacy' && chord && root[chord] === n ? ' R' : '';
+  const base = v === 'fingers' ? finger : v === 'both' ? name + '/' + finger : name;
+  return base + rootMark;
+}
+function membershipFill(n) {
+  const meta = currentKeyMeta();
+  const role = Theory.membershipRole(n, Theory.parseNote(meta.tonic).pc, meta.mode);
+  if (role) return Theory.membershipColor(role);
+  return Theory.membershipColor('outside');
+}
+function visualAllows(n, chord) {
+  const meta = currentKeyMeta();
+  const pc = Theory.parseNote(meta.tonic).pc;
+  const inPent = Theory.pentatonicPitchClasses(pc, meta.mode).includes(n);
+  const inScale = Theory.scalePitchClasses(pc, meta.mode).includes(n);
+  const tones = chordNotes[chord] || [];
+  const overlay = $('chordOverlay') && $('chordOverlay').checked;
+  if (visualMode === 'pentatonic') return inPent || (overlay && tones.includes(n));
+  if (visualMode === 'full') return inScale || (overlay && tones.includes(n));
+  if (visualMode === 'chord') return tones.includes(n);
+  return false;
 }
 function dotColor(n, chord) {
   if (!chord || root[chord] === undefined) return null;
+  if (visualMode !== 'legacy') {
+    if (!visualAllows(n, chord)) return null;
+    return membershipFill(n);
+  }
   return Fingerstyle.colorForRole(Fingerstyle.toneRole(n, noteFilter, harmonyContext(chord)));
+}
+function pdfNoteX(f) {
+  if (!isPdfRange()) return f ? 54 + (f - .5) * 46 : 38;
+  if (f === 0) return 38;
+  const shown = Positions.fretsInWindow($('range').value).filter(item => item > 0);
+  return 54 + (shown.indexOf(f) + .5) * 46;
 }
 function neck() {
   const chord = active();
-  const max = +$('range').value;
-  const w = 56 + max * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
+  const pdf = isPdfRange();
+  const frets = pdf ? Positions.fretsInWindow($('range').value) : Array.from({ length: (+$('range').value) + 1 }, (_, i) => i);
+  const max = pdf ? Math.max(...frets.filter(f => f > 0), 1) : +$('range').value;
+  const columns = pdf ? frets.filter(f => f > 0).length : max;
+  const w = 56 + Math.max(columns, 1) * 46, h = 228, ns = 'http://www.w3.org/2000/svg', svg = $('neck');
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  if (max <= 5) {
+  if ((!pdf && max <= 5) || (pdf && columns <= 5)) {
     svg.style.minWidth = '0';
     svg.style.width = '100%';
-    svg.style.maxWidth = '480px';
+    svg.style.maxWidth = pdf && columns > 4 ? '640px' : '480px';
     svg.style.height = 'auto';
     svg.style.maxHeight = 'none';
   } else {
-    svg.style.minWidth = max === 24 ? '1200px' : '730px';
+    svg.style.minWidth = (!pdf && max === 24) || (pdf && columns >= 15) ? '1200px' : '730px';
     svg.style.width = '100%';
     svg.style.maxWidth = 'none';
     svg.style.height = 'auto';
@@ -528,29 +797,52 @@ function neck() {
     svg.append(x);
     return x;
   }
-  el('rect', {x: 54, y: 26, width: max * 46, height: 174, fill: '#b58a56', rx: 4});
-  for (let f = 0; f <= max; f++) {
-    if (f) el('rect', {x: 54 + (f - 1) * 46, y: 26, width: 2.5, height: 174, fill: '#d8e0e7'});
-    el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
-    const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
-    if (inlays.includes(f) && f <= max) el('circle', {cx: 54 + (f - .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
-    if ((f === 12 || f === 24) && f <= max) {
-      el('circle', {cx: 54 + (f - .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
-      el('circle', {cx: 54 + (f - .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+  function xFor(f) {
+    if (!pdf) return f ? 54 + (f - .5) * 46 : 38;
+    if (f === 0) return 38;
+    const shown = frets.filter(item => item > 0);
+    const index = shown.indexOf(f);
+    return 54 + (index + .5) * 46;
+  }
+  el('rect', {x: 54, y: 26, width: Math.max(columns, 1) * 46, height: 174, fill: '#b58a56', rx: 4});
+  if (pdf) {
+    if (frets.includes(0)) el('text', {x: 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, 'Open');
+    frets.filter(f => f > 0).forEach((f, index) => {
+      el('rect', {x: 54 + index * 46, y: 26, width: 2.5, height: 174, fill: index === 0 && !frets.includes(0) ? '#f8fafc' : '#d8e0e7'});
+      el('text', {x: 54 + (index + .5) * 46, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+      const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
+      if (inlays.includes(f)) el('circle', {cx: 54 + (index + .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
+      if (f === 12) {
+        el('circle', {cx: 54 + (index + .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
+        el('circle', {cx: 54 + (index + .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+      }
+    });
+  } else {
+    for (let f = 0; f <= max; f++) {
+      if (f) el('rect', {x: 54 + (f - 1) * 46, y: 26, width: 2.5, height: 174, fill: '#d8e0e7'});
+      el('text', {x: f ? 54 + (f - .5) * 46 : 31, y: 17, fill: 'white', 'font-size': 12, 'text-anchor': 'middle'}, f);
+      const inlays = [3, 5, 7, 9, 15, 17, 19, 21];
+      if (inlays.includes(f) && f <= max) el('circle', {cx: 54 + (f - .5) * 46, cy: 111, r: 4.2, fill: '#8d6844'});
+      if ((f === 12 || f === 24) && f <= max) {
+        el('circle', {cx: 54 + (f - .5) * 46, cy: 78, r: 4.2, fill: '#8d6844'});
+        el('circle', {cx: 54 + (f - .5) * 46, cy: 144, r: 4.2, fill: '#8d6844'});
+      }
     }
   }
   for (let s = 0; s < 6; s++) {
     const y = 39 + s * 29;
-    el('line', {x1: 54, y1: y, x2: 54 + max * 46, y2: y, stroke: '#edf1f5', 'stroke-width': 1 + s * .3});
+    el('line', {x1: 54, y1: y, x2: 54 + Math.max(columns, 1) * 46, y2: y, stroke: '#edf1f5', 'stroke-width': 1 + s * .3});
     el('text', {x: 10, y: y + 4, fill: 'white', 'font-size': 13}, ['e', 'B', 'G', 'D', 'A', 'E'][s]);
-    for (let f = 0; f <= max; f++) {
+    for (const f of (pdf ? frets : Array.from({ length: max + 1 }, (_, i) => i))) {
       const n = (tuning[s] + f) % 12;
       let color = dotColor(n, chord);
       const isLead = leadPosition && leadPosition.s === s && leadPosition.f === f && filterAllows(n);
       if (color || isLead) {
         if (isLead) color = '#fbbf24';
-        const x = f ? 54 + (f - .5) * 46 : 38;
-        el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : '#e8f4ff', 'stroke-width': isLead ? 3 : 1});
+        const x = xFor(f);
+        const isRoot = visualMode !== 'legacy' && chord && root[chord] === n;
+        const isTarget = visualMode !== 'legacy' && chord && (chordNotes[chord] || []).includes(n);
+        el('circle', {cx: x, cy: y, r: isLead ? 17 : 12.5, fill: color, stroke: isLead ? '#ffffff' : isRoot ? '#f8fafc' : isTarget ? '#fde68a' : '#e8f4ff', 'stroke-width': isLead || isRoot ? 3 : isTarget ? 2.2 : 1});
         if ($('names').checked) el('text', {x, y: y + 4, fill: 'white', 'font-size': 11, 'font-weight': 'bold', 'text-anchor': 'middle'}, displayLabel(n, f, s));
       }
     }
@@ -592,7 +884,7 @@ function drawOpenHandZone(svg, ns) {
 function applyPracticeOverlay(svg, ns) {
   if (openPosition.active) {
     if ($('handCoach').checked) drawOpenHandZone(svg, ns);
-  } else {
+  } else if (!isPdfRange()) {
   const pos = boxPositions();
   if ($('handCoach').checked) drawHandZone(svg, ns, pos);
   const allowed = labAllowed();
@@ -602,7 +894,7 @@ function applyPracticeOverlay(svg, ns) {
     const chord = active();
     for (let s = 0; s < 6; s++) for (let i = 0; i < pos[s].length; i++) {
       const f = pos[s][i], n = (tuning[s] + f) % 12;
-      if (!allowed.includes(n) || f > +$('range').value || f < 0) continue;
+      if (!allowed.includes(n) || (!isPdfRange() && (f > +$('range').value || f < 0)) || (isPdfRange() && !Positions.containsFret($('range').value, f))) continue;
       const color = dotColor(n, chord) || '#347cdb';
       const x = f ? 54 + (f - .5) * 46 : 38, y = 39 + s * 29;
       const c = document.createElementNS(ns, 'circle');
@@ -619,7 +911,7 @@ function applyPracticeOverlay(svg, ns) {
   }
   const p = labSequence[Math.max(0, labIndex - 1)];
   if (p && labIndex > 0) {
-    const x = p.f ? 54 + (p.f - .5) * 46 : 38, y = 39 + p.s * 29;
+    const x = pdfNoteX(p.f), y = 39 + p.s * 29;
     const c = document.createElementNS(ns, 'circle');
     for (const [k, v] of Object.entries({cx: x, cy: y, r: 18, fill: '#fbbf24', stroke: 'white', 'stroke-width': 3})) c.setAttribute(k, v);
     svg.append(c);
@@ -655,7 +947,7 @@ function patternFor(chord) {
   return Fingerstyle.transposePattern(pattern, keyShift, +$('range').value);
 }
 function guidedFits() {
-  const max = +$('range').value;
+  const max = isPdfRange() ? rangeWindow().maxFret : +$('range').value;
   const chords = [...new Set([...progression(), mediantChord()])];
   return chords.length > 0 && chords.every(chord => Fingerstyle.patternFits(leadPatterns[chord] || [], max));
 }
@@ -999,7 +1291,10 @@ const drumGrooves = {
 };
 function schedule(b, at) {
   if (!ctx || !master) return;
+  if (transportSource !== 'internal' || internalAudioBlocked()) return;
   const c = selectedChord || progression()[Math.floor(b / 4) % progression().length];
+  const parsed = Theory.tryParseChord(c);
+  if (!parsed || !parsed.internalAudio) return;
   const within = b % 4, sec = 60 / (+$('tempo').value);
   const barNumber = Math.floor(b / 4), style = $('style').value, strokes = strums[style] || strums.rock;
   if (c !== lastChord) {
@@ -1060,8 +1355,179 @@ function scheduler() {
 function resetGuitar() {
   ampInput = null; ampTone = null; guitarBus = null; lastChord = null; noiseBuffer = null;
 }
+function stopVisualClock() {
+  if (visualRaf) cancelAnimationFrame(visualRaf);
+  visualRaf = 0;
+  if (visualClockTimer) clearInterval(visualClockTimer);
+  visualClockTimer = null;
+}
+function stopVisualMetronome() {
+  visualMetronomeOn = false;
+  if (metroTimer) clearInterval(metroTimer);
+  metroTimer = null;
+  if (metroMaster && metroCtx) {
+    try { metroMaster.gain.setTargetAtTime(0.0001, metroCtx.currentTime, 0.02); } catch (error) {}
+  }
+  metroMaster = null;
+}
+function visualTick() {
+  if (!visualTimeline || visualTimeline.state === 'stopped') return;
+  const snap = Timeline.snapshot(visualTimeline, performance.now());
+  if (snap.state === 'running' && visualTimeline.state === 'count-in') visualTimeline = { ...visualTimeline, state: 'running', epoch: snap.epoch };
+  paintTransport();
+}
+function startVisualMetronome() {
+  if (!$('visualClick').checked) return;
+  metroCtx = metroCtx || new (window.AudioContext || window.webkitAudioContext)();
+  metroCtx.resume();
+  metroMaster = metroCtx.createGain();
+  metroMaster.gain.value = 0.2;
+  metroMaster.connect(metroCtx.destination);
+  visualMetronomeOn = true;
+  const sec = 60 / (+$('tempo').value);
+  metroNext = metroCtx.currentTime + 0.04;
+  metroTimer = setInterval(() => {
+    if (!visualMetronomeOn || !metroCtx || !metroMaster) return;
+    while (metroNext < metroCtx.currentTime + 0.12) {
+      const o = metroCtx.createOscillator(), g = metroCtx.createGain();
+      g.gain.setValueAtTime(0.0001, metroNext);
+      g.gain.linearRampToValueAtTime(0.08, metroNext + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, metroNext + 0.05);
+      o.frequency.value = 880;
+      o.connect(g);
+      g.connect(metroMaster);
+      o.start(metroNext);
+      o.stop(metroNext + 0.06);
+      metroNext += sec;
+    }
+  }, 40);
+}
+function startVisualLoop(options) {
+  if (playing) $('stop').click();
+  stopVisualClock();
+  stopVisualMetronome();
+  clearManualAndLock();
+  const chords = progression();
+  visualTimeline = Timeline.createTimeline({
+    progressionId: ($('progression').selectedOptions[0] || {}).dataset.song || '',
+    chords,
+    bpm: +$('tempo').value,
+    bars: chords.length,
+    beatsPerBar: 4,
+    source: 'external'
+  });
+  visualTimeline = Timeline.start(visualTimeline, performance.now(), { countIn: options && options.countIn === false ? false : $('countIn').checked });
+  resyncNeeded = false;
+  startVisualMetronome();
+  visualTick();
+  visualRaf = requestAnimationFrame(function loop() {
+    visualTick();
+    if (visualTimeline && visualTimeline.state !== 'stopped') visualRaf = requestAnimationFrame(loop);
+  });
+  visualClockTimer = setInterval(visualTick, 50);
+}
+function stopAllTransport() {
+  stopVisualClock();
+  stopVisualMetronome();
+  labStop();
+  visualTimeline = visualTimeline ? Timeline.stop(visualTimeline) : null;
+  playing = false; guided = false; armed = false; countUntil = 0;
+  leadTimers.forEach(clearTimeout); leadTimers = [];
+  clearInterval(timer); timer = null;
+  if (master && ctx) master.gain.setTargetAtTime(.0001, ctx.currentTime, .035);
+  master = null;
+  resetGuitar();
+  beat = 0; bar = 0; leadPosition = null; lastPainted = '';
+}
+function applyExternalAudioLock() {
+  if (!internalAudioPrefs) {
+    internalAudioPrefs = { lab: $('labAudio').checked, lead: $('leadSound').checked };
+  }
+  $('labAudio').checked = false;
+  $('leadSound').checked = false;
+  $('labAudio').disabled = true;
+  $('leadSound').disabled = true;
+}
+function restoreInternalAudioPrefs() {
+  $('labAudio').disabled = false;
+  $('leadSound').disabled = false;
+  if (internalAudioPrefs) {
+    $('labAudio').checked = internalAudioPrefs.lab;
+    $('leadSound').checked = internalAudioPrefs.lead;
+    internalAudioPrefs = null;
+  }
+}
+function setTransportSource(source) {
+  if (source !== 'internal' && source !== 'external') return;
+  stopAllTransport();
+  clearManualAndLock();
+  transportSource = source;
+  document.querySelectorAll('[data-source]').forEach(button => {
+    const on = button.dataset.source === source;
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('active', on);
+  });
+  if (source === 'external') applyExternalAudioLock();
+  else restoreInternalAudioPrefs();
+  savePracticePrefs();
+  applyTeachingCopy();
+  paintTransport();
+  neck();
+}
+function applyVisualMode(mode) {
+  visualMode = mode;
+  leadPosition = null;
+  labSequence = []; labIndex = 0;
+  labStop();
+  guided = false;
+  leadTimers.forEach(clearTimeout); leadTimers = [];
+  $('demo').textContent = '▶ Start guided melody';
+  document.querySelectorAll('[data-visual-mode]').forEach(button => {
+    const on = button.dataset.visualMode === mode;
+    button.setAttribute('aria-pressed', String(on));
+    button.classList.toggle('active', on);
+  });
+  if (mode !== 'legacy') {
+    document.querySelectorAll('[data-filter]').forEach(button => {
+      button.classList.remove('active');
+      button.setAttribute('aria-pressed', 'false');
+    });
+    const meta = currentKeyMeta();
+    const pentNames = Theory.pentatonicNoteNames(meta.tonic, meta.mode).join(' · ');
+    const added = Theory.addedNoteNames(meta.tonic, meta.mode).join(' · ');
+    $('filterHelp').textContent = mode === 'pentatonic'
+      ? 'Pentatonic view: ' + pentNames + '. Chord-target overlay is optional.'
+      : mode === 'full'
+        ? 'Full ' + meta.tonic + ' ' + meta.mode + ' scale. Added notes: ' + added + '.'
+        : 'Chord tones only. Root stays marked R; slash bass is labeled separately.';
+  }
+  savePracticePrefs();
+  applyTeachingCopy();
+  updateCopy();
+  neck();
+  drawLeadSteps();
+}
+function updateAudioGate() {
+  const entry = selectedCatalogEntry();
+  const blocked = !!(entry && entry.internalAudio === false);
+  $('audioGate').hidden = !blocked;
+  $('audioGate').textContent = blocked
+    ? 'Internal backing is unavailable for ' + entry.chords.join(' – ') + '. Exact symbols stay visible. Switch to External Looper for silent visual practice. No simplified substitute is played.'
+    : '';
+}
+
 $('play').onclick = async () => {
   if (playing) return;
+  if (transportSource === 'external') {
+    startVisualLoop();
+    return;
+  }
+  const entry = selectedCatalogEntry();
+  if (entry && entry.internalAudio === false) {
+    updateAudioGate();
+    setText('status', 'Internal backing unavailable');
+    return;
+  }
   ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   await ctx.resume();
   master = ctx.createGain();
@@ -1081,24 +1547,76 @@ $('play').onclick = async () => {
   paintTransport();
 };
 $('stop').onclick = () => {
-  playing = false; guided = false; armed = false; countUntil = 0;
-  leadTimers.forEach(clearTimeout); leadTimers = [];
-  clearInterval(timer); timer = null;
-  if (master && ctx) master.gain.setTargetAtTime(.0001, ctx.currentTime, .035);
-  master = null;
-  resetGuitar();
-  beat = 0; bar = 0; leadPosition = null; lastPainted = '';
+  stopAllTransport();
+  clearManualAndLock();
   $('demo').textContent = '▶ Start guided melody';
   setText('leadReadout', 'Stopped. Press Play to start the track, or Start guided melody to follow along.');
   paintTransport();
   neck();
   drawLeadSteps();
 };
+$('startVisual').onclick = () => startVisualLoop();
+$('resync').onclick = () => {
+  clearManualAndLock();
+  lastPainted = '';
+  if (transportSource === 'external') {
+    stopVisualClock();
+    stopVisualMetronome();
+    startVisualLoop({ countIn: false });
+    resyncNeeded = false;
+    visualTick();
+  } else if (playing) {
+    bar = 0; beat = 0;
+  }
+  paintTransport();
+  neck();
+};
+$('sourceInternal').onclick = () => setTransportSource('internal');
+$('sourceExternal').onclick = () => setTransportSource('external');
+$('visualClick').onchange = () => {
+  if (!$('visualClick').checked) stopVisualMetronome();
+  else if (visualTimeline && visualTimeline.state !== 'stopped') startVisualMetronome();
+  savePracticePrefs();
+};
+$('manualMode').onchange = () => {
+  manualChordMode = $('manualMode').checked;
+  manualBarIndex = 0;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+$('manualPrev').onclick = () => {
+  manualChordMode = true;
+  $('manualMode').checked = true;
+  manualBarIndex = (manualBarIndex + progression().length - 1) % progression().length;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+$('manualNext').onclick = () => {
+  manualChordMode = true;
+  $('manualMode').checked = true;
+  manualBarIndex = (manualBarIndex + 1) % progression().length;
+  lastPainted = '';
+  paintTransport();
+  neck();
+};
+document.querySelectorAll('[data-visual-mode]').forEach(button => {
+  button.onclick = () => applyVisualMode(button.dataset.visualMode);
+});
+$('chordOverlay').onchange = () => { savePracticePrefs(); neck(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') hiddenAt = performance.now();
+  if (document.visibilityState === 'visible' && visualTimeline && visualTimeline.state !== 'stopped') {
+    if (hiddenAt && performance.now() - hiddenAt > 250) resyncNeeded = true;
+    visualTick();
+  }
+});
 $('tempo').oninput = () => { setText('bpm', $('tempo').value + ' BPM'); paintTransport(); };
 function minorContextLabel() {
   const opt = $('progression').selectedOptions[0];
-  if (!opt || !/minor/i.test(opt.textContent)) return '';
-  return chrom[mod(4 + keyShift)] + ' minor';
+  if (!opt || opt.dataset.mode !== 'minor') return '';
+  return opt.dataset.tonic + ' minor';
 }
 function wantsOpenPosition(opt) {
   return !!(opt && Fingerstyle.OPEN_POSITION_SONGS.includes(opt.dataset.song));
@@ -1110,17 +1628,17 @@ function updateOpenPositionUi() {
   btn.textContent = openPosition.active ? 'Open-position fingerstyle · on' : 'Open-position fingerstyle';
   $('openPositionHelp').textContent = openPosition.active
     ? 'Frets 0–5, full major scale, acoustic guitar, arpeggiated ballad, light percussion, original key, no capo. Tempo, mix, style, range, and filters stay adjustable. Click again to restore the previous neck and filters.'
-    : 'One click sets frets 0–5, the full major scale, acoustic guitar, and the arpeggiated ballad. The six C major fingerstyle loops and the CCR C loop turn this on when you select them.';
+    : Fingerstyle.fingerstylePresetBlurb();
   const opt = $('progression').selectedOptions[0];
-  const disclaimer = opt && opt.dataset.practice === 'c-major-fingerstyle' ? Fingerstyle.PRACTICE_DISCLAIMER : '';
+  const disclaimer = opt && opt.dataset.practice === 'c-major-fingerstyle'
+    ? Fingerstyle.PRACTICE_DISCLAIMER + ' ' + Fingerstyle.FINGERSTYLE_CONTEXT_TIP
+    : '';
   $('songDisclaimer').hidden = !disclaimer;
   $('songDisclaimer').textContent = disclaimer;
   $('fingerHint').textContent = openPosition.active
     ? 'Open position: 0 = open string, 1–4 = index through pinky on frets 1–4. Fret 5 uses a relaxed shift and finger 4, never a fifth finger.'
     : 'Finger numbers follow the selected pentatonic shape. Some shapes use a small position shift; never force a painful stretch. Shape positions follow the selected song key.';
-  $('neckCue').textContent = noteFilter === 'major'
-    ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
-    : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
+  applyTeachingCopy();
   updateCopy();
 }
 function applyOpenPosition() {
@@ -1179,16 +1697,181 @@ function updateGuidedAvailability() {
     leadPosition = null;
     $('autoLead').checked = false;
     $('demo').textContent = '▶ Start guided melody';
-    const max = $('range').value;
-    setText('leadReadout', 'Guided melody is off in this fret range. Those suggestions would fall outside frets 0–' + max + ', so they are not played. Use the highlighted notes and supply your own melody. Choose 0–12 to bring the guided melody back.');
+    setText('leadReadout', 'Guided melody is off in this fret range. Those suggestions would fall outside ' + rangeCaption() + ', so they are not played. Use the highlighted notes and supply your own melody. Choose 0–12 to bring the guided melody back.');
     drawLeadSteps();
   } else if ($('leadReadout').textContent.startsWith('Guided melody is off')) {
     setText('leadReadout', 'Choose Start guided melody, or Next note to practice without audio.');
   }
 }
+const libraryUi = { open: true, filter: 'all', query: '', expanded: new Set() };
+function selectedCatalogEntry() {
+  const opt = $('progression').selectedOptions[0];
+  return opt ? Fingerstyle.CATALOG.find(entry => entry.id === opt.dataset.song) : null;
+}
+function fillProgressionSelect() {
+  const select = $('progression');
+  const previous = select.selectedOptions[0] && select.selectedOptions[0].dataset.song;
+  select.replaceChildren();
+  for (const entry of Fingerstyle.CATALOG) {
+    const option = document.createElement('option');
+    option.value = entry.chords.join(',');
+    option.textContent = entry.label;
+    option.dataset.key = entry.key;
+    option.dataset.tonic = entry.tonic;
+    option.dataset.mode = entry.mode;
+    option.dataset.song = entry.id;
+    option.dataset.kind = entry.kind;
+    if (entry.tempo) option.dataset.tempo = String(entry.tempo);
+    if (entry.practice) option.dataset.practice = entry.practice;
+    if (entry.fingerstyle) option.dataset.fingerstyle = 'true';
+    if (entry.collection) option.dataset.collection = entry.collection;
+    if (entry.internalAudio === false) option.dataset.internalAudio = 'false';
+    if (entry.memory) option.dataset.memory = String(entry.memory);
+    option.selected = entry.id === previous;
+    select.appendChild(option);
+  }
+  if (![...select.options].some(option => option.selected) && select.options[0]) select.options[0].selected = true;
+}
+function libraryBadge(entry) {
+  if (entry.collection === 'loop-trainer') return 'Loop Trainer · memory #' + String(entry.memory).padStart(2, '0');
+  if (entry.kind === 'progression') return 'Exercise';
+  if (entry.fingerstyle && !entry.artist) return 'Fingerstyle exercise';
+  return 'Song practice';
+}
+function libraryMeta(entry) {
+  const parts = [entry.chords.join(' – '), entry.tonic + ' ' + entry.mode];
+  if (entry.tempo) parts.push(entry.tempo + ' BPM');
+  parts.push(libraryBadge(entry));
+  return parts.join(' · ');
+}
+function libraryEscape(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+function visibleLibraryGroups() {
+  return Fingerstyle.groupCatalog(Fingerstyle.CATALOG.filter(entry => Fingerstyle.libraryVisible(entry, libraryUi.filter, libraryUi.query)));
+}
+function renderLibraryGroups() {
+  const host = $('libraryGroups');
+  const selected = selectedCatalogEntry();
+  if (libraryUi.expanded.size === 0 && selected) libraryUi.expanded.add(selected.tonic + ' ' + selected.mode);
+  const groups = visibleLibraryGroups();
+  if (!groups.length) {
+    host.innerHTML = '<p class="hint libraryEmpty">No songs match that search.</p>';
+    return;
+  }
+  host.innerHTML = groups.map(group => {
+    const key = group.tonic + ' ' + group.mode;
+    const expanded = libraryUi.expanded.has(key);
+    const gid = 'library-group-' + group.tonic + '-' + group.mode;
+    const rows = group.entries.map(entry => {
+      const on = !!(selected && selected.id === entry.id);
+      const focus = entry.focus ? ' title="' + libraryEscape(entry.focus) + '"' : '';
+      return '<button type="button" class="libraryRow" data-song="' + libraryEscape(entry.id) + '" aria-pressed="' + on + '"' + (on ? ' aria-current="true"' : '') + focus + '><span class="libraryName">' + libraryEscape(entry.label) + '</span><span class="libraryMeta">' + libraryEscape(libraryMeta(entry)) + '</span></button>';
+    }).join('');
+    return '<section class="libraryGroup"><button type="button" class="libraryHeading" id="' + gid + '-heading" data-group="' + libraryEscape(key) + '" aria-expanded="' + expanded + '" aria-controls="' + gid + '"><span>' + libraryEscape(group.label) + '</span><span class="libraryCount">' + group.entries.length + '</span></button><div class="libraryRows" id="' + gid + '" role="region" aria-labelledby="' + gid + '-heading"' + (expanded ? '' : ' hidden') + '>' + rows + '</div></section>';
+  }).join('');
+}
+function syncLibrary() {
+  const entry = selectedCatalogEntry();
+  if (entry) {
+    setText('libraryCurrentTitle', entry.label);
+    setText('libraryCurrentMeta', libraryMeta(entry));
+  }
+  const toggle = $('libraryToggle');
+  toggle.setAttribute('aria-expanded', String(libraryUi.open));
+  toggle.textContent = libraryUi.open ? 'Hide library' : 'Show library';
+  $('libraryPanel').hidden = !libraryUi.open;
+  document.querySelectorAll('[data-library-filter]').forEach(button => {
+    const on = button.dataset.libraryFilter === libraryUi.filter;
+    button.setAttribute('aria-pressed', String(on));
+  });
+  renderLibraryGroups();
+}
+function revealMatchingGroups() {
+  for (const group of visibleLibraryGroups()) libraryUi.expanded.add(group.tonic + ' ' + group.mode);
+}
+function chooseCatalog(id) {
+  const select = $('progression');
+  const option = [...select.options].find(item => item.dataset.song === id);
+  if (!option) return;
+  const entry = Fingerstyle.CATALOG.find(item => item.id === id);
+  if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
+  if (option.selected) {
+    syncLibrary();
+    return;
+  }
+  option.selected = true;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function visibleLibraryButtons() {
+  return [...$('libraryGroups').querySelectorAll('button')].filter(button => !button.closest('[hidden]'));
+}
+$('libraryGroups').addEventListener('click', event => {
+  const heading = event.target.closest('.libraryHeading');
+  if (heading) {
+    const key = heading.dataset.group;
+    if (libraryUi.expanded.has(key)) libraryUi.expanded.delete(key);
+    else libraryUi.expanded.add(key);
+    const focusId = heading.id;
+    renderLibraryGroups();
+    const next = document.getElementById(focusId);
+    if (next) next.focus();
+    return;
+  }
+  const row = event.target.closest('.libraryRow');
+  if (row) chooseCatalog(row.dataset.song);
+});
+$('libraryGroups').addEventListener('keydown', event => {
+  const current = event.target.closest('button');
+  if (!current || !$('libraryGroups').contains(current)) return;
+  const items = visibleLibraryButtons();
+  const index = items.indexOf(current);
+  if (index < 0) return;
+  if ((event.key === 'ArrowLeft' || event.key === 'ArrowRight') && current.classList.contains('libraryHeading')) {
+    event.preventDefault();
+    const key = current.dataset.group;
+    const shouldOpen = event.key === 'ArrowRight';
+    if (libraryUi.expanded.has(key) === shouldOpen) return;
+    if (shouldOpen) libraryUi.expanded.add(key);
+    else libraryUi.expanded.delete(key);
+    const focusId = current.id;
+    renderLibraryGroups();
+    const heading = document.getElementById(focusId);
+    if (heading) heading.focus();
+    return;
+  }
+  let next = -1;
+  if (event.key === 'ArrowDown') next = Math.min(index + 1, items.length - 1);
+  else if (event.key === 'ArrowUp') next = Math.max(index - 1, 0);
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = items.length - 1;
+  else return;
+  event.preventDefault();
+  items[next].focus();
+});
+$('librarySearch').addEventListener('input', () => {
+  libraryUi.query = $('librarySearch').value;
+  revealMatchingGroups();
+  syncLibrary();
+});
+document.querySelectorAll('[data-library-filter]').forEach(button => {
+  button.addEventListener('click', () => {
+    libraryUi.filter = button.dataset.libraryFilter;
+    revealMatchingGroups();
+    syncLibrary();
+  });
+});
+$('libraryToggle').onclick = () => {
+  libraryUi.open = !libraryUi.open;
+  syncLibrary();
+  $('libraryToggle').focus();
+};
 $('progression').onchange = () => {
+  const visualWasRunning = !!(visualTimeline && visualTimeline.state !== 'stopped');
+  const internalWasPlaying = playing;
   labStop();
   bar = 0; beat = 0; selectedChord = null; lastPainted = ''; lastChord = null;
+  clearManualAndLock();
   labChord = progression()[0];
   labSequence = []; labIndex = 0;
   const opt = $('progression').selectedOptions[0];
@@ -1197,14 +1880,27 @@ $('progression').onchange = () => {
     $('tempo').value = songTempo;
     setText('bpm', songTempo + ' BPM');
   }
+  const entry = selectedCatalogEntry();
+  if (entry) libraryUi.expanded.add(entry.tonic + ' ' + entry.mode);
+  if (transportSource === 'internal' && (playing || internalAudioBlocked())) {
+    if (internalAudioBlocked()) stopAllTransport();
+  }
   refreshHarmony();
   syncOpenPosition(opt);
+  if (entry && entry.collection === 'loop-trainer') {
+    $('range').value = entry.position || 'p1';
+    applyVisualMode(visualMode === 'legacy' ? 'pentatonic' : visualMode);
+  }
+  updateAudioGate();
+  if (transportSource === 'external' && visualWasRunning) startVisualLoop({ countIn: false });
   showBoxes();
   labChordButtons();
   paintTransport();
   neck();
   drawLeadSteps();
   updateGuidedAvailability();
+  syncLibrary();
+  if (transportSource === 'internal' && internalWasPlaying && internalAudioBlocked()) setText('status', 'Internal backing unavailable');
 };
 $('openPosition').onclick = () => {
   if (openPosition.active) leaveOpenPosition();
@@ -1248,7 +1944,7 @@ $('nextNote').onclick = () => {
   manualIndex++;
   showLead(c, index);
   const pos = pattern[index];
-  if ($('leadSound').checked && filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) {
+  if (transportSource !== 'external' && $('leadSound').checked && filterAllows((tuning[pos[0]] + pos[1]) % 12, c)) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     ctx.resume().then(() => {
       if (!master || !playing) {
@@ -1269,7 +1965,8 @@ document.addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.repeat) return;
   if (e.target.closest('button, input, select, textarea, a')) return;
   e.preventDefault();
-  if (playing) $('stop').click();
+  if (playing || (visualTimeline && visualTimeline.state !== 'stopped')) $('stop').click();
+  else if (transportSource === 'external') startVisualLoop();
   else $('play').click();
 });
 
@@ -1285,10 +1982,16 @@ function labChordButtons() {
 }
 function filterAllows(n, c = active()) {
   if (!c || root[c] === undefined) return false;
+  if (visualMode !== 'legacy') return visualAllows(n, c);
   return Fingerstyle.toneRole(n, noteFilter, harmonyContext(c)) !== null;
 }
 function labAllowed() { return Array.from({length: 12}, (_, n) => n).filter(n => filterAllows(n, labChord)); }
 function applyFilter(v, fromUser) {
+  visualMode = 'legacy';
+  document.querySelectorAll('[data-visual-mode]').forEach(button => {
+    button.setAttribute('aria-pressed', 'false');
+    button.classList.remove('active');
+  });
   noteFilter = v;
   leadPosition = null;
   labSequence = []; labIndex = 0;
@@ -1302,19 +2005,16 @@ function applyFilter(v, fromUser) {
     b.setAttribute('aria-pressed', String(on));
   });
   const descriptions = {
-    pent: 'Pentatonic in blue: ' + pent.map(n => chrom[n]).join(' · ') + '. The current chord root stays green so you can land on it, even when that root is outside the five notes.',
-    roots: 'Chord roots only. Green dots are the notes to land on.',
-    extras: 'Other chord tones only: the third and fifth, without the root.',
-    arp: 'Chord tones only: root, third, and fifth. Use this to practice the arpeggio.',
-    all: 'All notes: blue pentatonic, green root, amber other chord tones.',
-    major: Fingerstyle.majorFilterHelp(mod(7 + keyShift), minorContextLabel())
+    pent: 'Legacy pentatonic filter: ' + pent.map(n => chrom[n]).join(' · ') + '. Green marks the current chord root, even outside the five notes.',
+    roots: 'Legacy filter: chord roots only. Green dots are the notes to land on.',
+    extras: 'Legacy filter: other chord tones only, without the root.',
+    arp: 'Legacy filter: chord tones only. Use this to practice the arpeggio.',
+    all: 'Legacy all-notes view: blue pentatonic, green root, amber other chord tones.',
+    major: 'Legacy full-scale filter. ' + Fingerstyle.majorFilterHelp(mod(7 + keyShift), minorContextLabel())
   };
   $('filterHelp').textContent = descriptions[v];
-  if (openPosition.active || v === 'major' || v === 'pent') {
-    $('neckCue').textContent = v === 'major'
-      ? 'Green is the root of the current chord. Amber notes are the other chord tones. Blue notes are the rest of the full major scale.'
-      : 'Green is the root to land on when the chord changes. Blue notes are the rest of the pentatonic. Amber notes are the other chord tones — turn them on with the filters below.';
-  }
+  applyTeachingCopy();
+  updateCopy();
   const labValue = v === 'pent' ? 'pent' : v === 'all' ? 'tones' : v === 'arp' ? 'arpeggio' : v === 'major' ? 'major' : null;
   if (labValue) $('labNotes').value = labValue;
   neck();
@@ -1324,6 +2024,10 @@ document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => applyF
 function labBuild() {
   const allowed = labAllowed();
   const dir = $('labDirection').value;
+  if (isPdfRange()) {
+    const notes = Positions.enumerateWindow($('range').value, allowed).map(note => ({ ...note, finger: note.f === 0 ? 0 : Math.min(4, Math.max(1, note.f - rangeWindow().minFret + 1)) }));
+    return Fingerstyle.applyLabDirection(notes, dir);
+  }
   if (openPosition.active) return Fingerstyle.openLabSteps({ allowed, maxFret: +$('range').value, direction: dir });
   const a = [];
   boxPositions().forEach((frets, s) => frets.forEach((f, i) => {
@@ -1353,7 +2057,7 @@ async function labAdvance() {
   neck();
   $('handInstruction').textContent = $('handCoach').checked ? coachInstruction(p, previous) : 'Hand Position Coach is off.';
   $('labReadout').textContent = `${labChord} · ${chrom[p.n]} · ${['high E','B','G','D','A','low E'][p.s]} string · fret ${p.f} · finger ${p.finger} · ${labIndex}/${labSequence.length}`;
-  if ($('labAudio').checked) {
+  if (transportSource !== 'external' && $('labAudio').checked) {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
     await ctx.resume();
     if (!master) {
@@ -1389,9 +2093,16 @@ $('range').onchange = () => {
   labSequence = []; labIndex = 0;
   refreshMelody();
   updateGuidedAvailability();
+  savePracticePrefs();
   neck();
   drawLeadSteps();
 };
+$('tempo').addEventListener('change', () => {
+  if (playing || (visualTimeline && visualTimeline.state !== 'stopped')) {
+    $('stop').click();
+    setText('status', 'Tempo changed. Restart to apply the new BPM.');
+  }
+});
 $('names').onchange = neck;
 $('fingerDisplay').onchange = neck;
 
@@ -1448,13 +2159,20 @@ $('handTempo').oninput = () => {
   if (labRunning) { labStop(); $('labPlay').click(); }
 };
 
+fillProgressionSelect();
+loadPracticePrefs();
 refreshHarmony();
 showBoxes();
 labChordButtons();
 applyFilter('pent');
+if (visualMode !== 'legacy') applyVisualMode(visualMode);
+setTransportSource(transportSource);
 paintTransport();
 neck();
 drawLeadSteps();
+updateOpenPositionUi();
+updateAudioGate();
+syncLibrary();
 </script>
 </body>
 </html>
